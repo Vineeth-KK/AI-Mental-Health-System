@@ -1,5 +1,5 @@
 /**
- * CareAI 2.0 – Restorative Intelligence Theme, Sidebar, Chart & Motion Manager
+ * CareAI 2.0 – Editorial Theme, Sidebar & Chart Theme Manager
  * Stores only non-sensitive UI preferences in localStorage.
  */
 (function () {
@@ -51,14 +51,13 @@
   function getChartColors() {
     const styles = getComputedStyle(document.documentElement);
     return {
-      grid: styles.getPropertyValue('--chart-grid').trim() || 'rgba(32, 38, 34, 0.07)',
-      tick: styles.getPropertyValue('--chart-tick').trim() || '#59655D',
-      legend: styles.getPropertyValue('--chart-legend').trim() || '#202622',
-      tooltipBg: styles.getPropertyValue('--chart-tooltip-bg').trim() || '#14242B',
-      tooltipText: styles.getPropertyValue('--chart-tooltip-text').trim() || '#F5F3EB',
-      primary: styles.getPropertyValue('--brand-primary').trim() || '#23483E',
-      warm: styles.getPropertyValue('--brand-warm').trim() || '#B46142',
-      sage: styles.getPropertyValue('--brand-sage').trim() || '#B8C9B5',
+      grid: styles.getPropertyValue('--chart-grid').trim() || 'rgba(14, 15, 18, 0.07)',
+      tick: styles.getPropertyValue('--chart-tick').trim() || 'rgba(14, 15, 18, 0.65)',
+      legend: styles.getPropertyValue('--chart-legend').trim() || '#0E0F12',
+      tooltipBg: styles.getPropertyValue('--chart-tooltip-bg').trim() || '#0D1330',
+      tooltipText: styles.getPropertyValue('--chart-tooltip-text').trim() || '#F8F6F3',
+      primary: styles.getPropertyValue('--brand-sage').trim() || '#3D6B59',
+      warm: styles.getPropertyValue('--brand-warm').trim() || '#9E5238',
     };
   }
 
@@ -106,28 +105,6 @@
     });
   }
 
-  function initScrollReveals() {
-    const items = document.querySelectorAll('[data-reveal]');
-    if (!items.length) return;
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      items.forEach((el) => el.classList.add('is-visible'));
-      return;
-    }
-    if (!('IntersectionObserver' in window)) {
-      items.forEach((el) => el.classList.add('is-visible'));
-      return;
-    }
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12 });
-    items.forEach((el) => observer.observe(el));
-  }
-
   document.addEventListener('DOMContentLoaded', () => {
     let savedPref = 'system';
     try { savedPref = localStorage.getItem(THEME_KEY) || 'system'; } catch (_) {}
@@ -154,7 +131,6 @@
     }
 
     initSidebar();
-    initScrollReveals();
   });
 
   window.CareAITheme = {

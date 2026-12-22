@@ -61,6 +61,10 @@ Whenever the user types **exactly** `old` (case-insensitive, trimmed of whitespa
   - Branch: `careai-v2-pre-restorative-ui` | Tag: `careai-v2-oldui` (obj `63b1931d680cc63ee528d05003bab33e845cd432`) | Tag `careai-v2-p9` (obj `9f57b0ee777e5ddae5a6d5a9fe723b2ca26d2886`)
   - Target Commit SHA: `04efe2a252831d438a9df56cf14d9ff5dac3e7b7`
   - Commit Summary: `feat(careai-v2): merge phase 9 production-ready release into master`
+- **Pre-Encore Editorial UI Checkpoint:**
+  - Branch: `careai-v2-pre-editorial-ui` | Tag: `careai-v2-pre-editorial`
+  - Target Commit SHA: `d6391998111de47cc5ee7671dacc598334c928e6`
+  - Commit Summary: `feat(ui): transform CareAI 2.0 to Restorative Intelligence design system`
 
 ## Persistent Recovery Trigger: `oldui`
 
