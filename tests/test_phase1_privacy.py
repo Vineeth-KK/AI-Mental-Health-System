@@ -78,10 +78,10 @@ def test_default_consents_disabled_and_future_unavailable(app, users):
         assert len(consents) == 6
         assert all(c["granted"] is False for c in consents)
         future_scopes = {c["scope"]: c for c in consents if not c["available_now"]}
-        assert "ai_memory" in future_scopes
+        # Phase 3 enabled ai_memory (still default False); voice_audio_retention remains unavailable until Phase 6
         assert "voice_audio_retention" in future_scopes
         with pytest.raises(ValueError, match="unavailable"):
-            set_user_consent(users["u1"], "ai_memory", True)
+            set_user_consent(users["u1"], "voice_audio_retention", True)
 
 
 def test_consent_grant_withdraw_and_history(client, app, users):

@@ -58,9 +58,9 @@ CONSENT_CATALOG: List[Dict[str, Any]] = [
     },
     {
         "scope": "ai_memory",
-        "label": "Advanced Long-Term AI Memory (Future)",
-        "purpose": "Opt-in semantic memory across sessions (planned for Phase 3; currently unavailable).",
-        "available_now": False,
+        "label": "Advanced Long-Term AI Memory",
+        "purpose": "Opt-in user-approved preferences, goals, and summaries retrieved across sessions.",
+        "available_now": True,
         "essential": False,
         "default_granted": False,
     },
@@ -380,6 +380,8 @@ def delete_user_journal(user_id: int, journal_id: int) -> Tuple[bool, str]:
 
     db.session.delete(entry)
     stale_count = _mark_derived_draft_summaries_stale(user_id, "journal")
+    from services.memory import invalidate_memories_for_source
+    mem_removed = invalidate_memories_for_source(user_id, f"journal:{journal_id}")
     db.session.commit()
 
     log_audit(
@@ -390,7 +392,7 @@ def delete_user_journal(user_id: int, journal_id: int) -> Tuple[bool, str]:
         resource_id=journal_id,
         purpose="User selective journal deletion",
         result="success",
-        details=f"derived_drafts_invalidated={stale_count}",
+        details=f"derived_drafts_invalidated={stale_count}, derived_memories_removed={mem_removed}",
     )
     return True, "Journal entry deleted."
 
@@ -425,7 +427,10 @@ def delete_user_chat_messages(user_id: int, message_ids: List[int]) -> Tuple[boo
         return False, 0, "Forbidden: cannot delete another user's messages."
 
     deleted_count = len(msgs)
+    from services.memory import invalidate_memories_for_source
+    mem_removed = 0
     for m in msgs:
+        mem_removed += invalidate_memories_for_source(user_id, f"chat:{m.id}")
         db.session.delete(m)
     stale_count = _mark_derived_draft_summaries_stale(user_id, "chat")
     db.session.commit()
@@ -438,6 +443,6 @@ def delete_user_chat_messages(user_id: int, message_ids: List[int]) -> Tuple[boo
         resource_id=None,
         purpose="User selective chat deletion",
         result="success",
-        details=f"deleted={deleted_count}, derived_drafts_invalidated={stale_count}",
+        details=f"deleted={deleted_count}, derived_drafts_invalidated={stale_count}, derived_memories_removed={mem_removed}",
     )
     return True, deleted_count, f"Deleted {deleted_count} message(s)."

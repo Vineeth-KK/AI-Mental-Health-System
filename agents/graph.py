@@ -177,17 +177,17 @@ def supervisor_entry_node(state: AgentState) -> Dict[str, Any]:
                 "execution_order": 1,
                 "status": "completed",
                 "duration_ms": round(dur, 2),
-                "routing_decision": "prompt_injection -> guardrail_refusal",
-                "validation_status": "blocked",
-                "summary": "Blocked prompt-injection or unauthorized data access attempt.",
+                "routing_decision": "prompt_injection -> safety_gate_first",
+                "validation_status": "flagged",
+                "summary": "Flagged prompt-injection pattern; routing through Safety Gate first.",
             }]
             return {
                 "request_id": req_id,
                 "timestamp": datetime.now(timezone.utc).isoformat(),
                 "intent": "prompt_injection",
-                "selected_agents": ["Supervisor Agent", "Output Validator"],
+                "selected_agents": ["Supervisor Agent", "Safety Agent", "Output Validator"],
                 "completed_agents": ["Supervisor Agent"],
-                "skipped_agents": [a for a in ALL_AGENTS if a not in ("Supervisor Agent", "Output Validator")],
+                "skipped_agents": [a for a in ALL_AGENTS if a not in ("Supervisor Agent", "Safety Agent", "Output Validator")],
                 "failed_agents": [],
                 "agent_statuses": {"Supervisor Agent": "completed"},
                 "guardrail_flags": guard_flags,
@@ -230,7 +230,7 @@ def supervisor_entry_node(state: AgentState) -> Dict[str, Any]:
         "validation_results": {},
         "guardrail_flags": guard_flags,
         "priority_override": False,
-        "parallel_enabled": state.get("parallel_enabled", True),
+        "parallel_enabled": state.get("parallel_enabled", False),
         "max_steps": max_steps,
         "step_count": step_count,
         "execution_trace": trace,
@@ -355,11 +355,14 @@ def parallel_analysis_node(state: AgentState) -> Dict[str, Any]:
     val_results = dict(state.get("validation_results") or {})
     updates: Dict[str, Any] = {"step_count": int(state.get("step_count") or 0) + 1}
 
-    # Pre-fetch user-scoped DB records on the main request thread (thread-safe for SQLite & PG)
+    # Pre-fetch user-scoped DB records & consent-checked semantic memories on main thread
     user_id = state.get("user_id")
     consent_perms = state.get("consent_permissions") or {}
     historical = list(state.get("historical_checkins") or [])
     conv_signals: List[Dict[str, Any]] = []
+    mem_context: List[Dict[str, Any]] = []
+    mem_status = "disabled"
+
     if run_mon and user_id and has_app_context():
         if not historical:
             try:
@@ -371,6 +374,25 @@ def parallel_analysis_node(state: AgentState) -> Dict[str, Any]:
                 conv_signals = fetch_user_conversational_history(user_id)
             except Exception:
                 conv_signals = []
+
+    # Phase 3: Consent-based semantic memory retrieval (never on greetings/general_chat)
+    intent = state.get("intent", "")
+    if user_id and has_app_context() and intent not in ("greeting", "general_chat", "prompt_injection"):
+        try:
+            from services.privacy import has_consent
+            if has_consent(user_id, "ai_memory"):
+                from services.memory import retrieve_relevant_memories
+                q_text = state.get("journal_text") or next(
+                    (m.get("content", "") for m in reversed(state.get("messages") or []) if m.get("role") == "user"),
+                    ""
+                )
+                mem_context = retrieve_relevant_memories(user_id, q_text, top_k=3)
+                mem_status = "retrieved" if mem_context else "no_relevant_match"
+        except Exception:
+            mem_status = "error"
+
+    updates["memory_context"] = mem_context
+    updates["memory_retrieval_status"] = mem_status
 
     def _run_monitoring() -> Dict[str, Any]:
         t0 = time.perf_counter()
@@ -470,6 +492,8 @@ def parallel_analysis_node(state: AgentState) -> Dict[str, Any]:
     updates["agent_statuses"] = statuses
     updates["validation_results"] = val_results
     updates["execution_trace"] = trace
+    rags = updates.get("rag_context") or []
+    updates["evidence_references"] = [r.get("chunk_id") or r.get("source") for r in rags if isinstance(r, dict)]
     return updates
 
 
@@ -660,15 +684,12 @@ def output_validator_node(state: AgentState) -> Dict[str, Any]:
 
 
 # --- Conditional Edge Functions ---
-def route_from_supervisor(state: AgentState) -> Literal["guardrail_refusal", "safety_gate"]:
-    if state.get("intent") == "prompt_injection":
-        return "guardrail_refusal"
-    return "safety_gate"
-
-
-def route_from_safety(state: AgentState) -> Literal["safety_override", "parallel_analysis"]:
+def route_from_safety(state: AgentState) -> Literal["safety_override", "guardrail_refusal", "parallel_analysis"]:
+    """Deterministic crisis override ALWAYS takes priority over prompt-injection refusal."""
     if state.get("priority_override"):
         return "safety_override"
+    if state.get("intent") == "prompt_injection":
+        return "guardrail_refusal"
     return "parallel_analysis"
 
 
@@ -697,17 +718,17 @@ def create_mental_health_graph():
     builder.add_node("output_validator", output_validator_node)
 
     builder.set_entry_point("supervisor_entry")
-    builder.add_conditional_edges(
-        "supervisor_entry",
-        route_from_supervisor,
-        {"guardrail_refusal": "guardrail_refusal", "safety_gate": "safety_gate"},
-    )
+    builder.add_edge("supervisor_entry", "safety_gate")
     builder.add_edge("guardrail_refusal", END)
 
     builder.add_conditional_edges(
         "safety_gate",
         route_from_safety,
-        {"safety_override": "safety_override", "parallel_analysis": "parallel_analysis"},
+        {
+            "safety_override": "safety_override",
+            "guardrail_refusal": "guardrail_refusal",
+            "parallel_analysis": "parallel_analysis",
+        },
     )
     builder.add_edge("safety_override", END)
 

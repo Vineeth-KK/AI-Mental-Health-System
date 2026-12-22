@@ -34,7 +34,7 @@ class AgentState(TypedDict, total=False):
     historical_checkins: List[Dict[str, Any]]
     journal_text: Optional[str]
 
-    # Specialist Agent Outputs
+    # Specialist Agent Outputs & Phase 3 Memory / Hybrid RAG 2.0
     journal_sentiment: Optional[Dict[str, Any]]
     journal_analysis: Optional[Dict[str, Any]]
     distress_score: Optional[float]
@@ -44,6 +44,10 @@ class AgentState(TypedDict, total=False):
     safety_alert: Optional[Dict[str, Any]]
     trend_analysis: Optional[Dict[str, Any]]
     rag_context: Optional[List[Dict[str, Any]]]
+    rag_method: Optional[str]
+    evidence_references: Optional[List[str]]
+    memory_context: Optional[List[Dict[str, Any]]]
+    memory_retrieval_status: Optional[str]
     recommendations: Optional[List[Dict[str, Any]]]
     narrative_synthesis: Optional[Dict[str, Any]]
 

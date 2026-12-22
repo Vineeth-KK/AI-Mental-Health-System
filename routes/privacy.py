@@ -193,3 +193,58 @@ def api_audit_logs():
         .all()
     )
     return jsonify({"logs": [entry.to_dict() for entry in logs]}), 200
+
+
+@privacy_bp.route("/api/privacy/memories", methods=["GET", "POST"])
+@login_required
+def api_memories():
+    """Lists or saves user-approved long-term memories (requires ai_memory consent)."""
+    from services.memory import list_user_memories, save_memory
+    if request.method == "GET":
+        return jsonify({"memories": list_user_memories(current_user.id)}), 200
+
+    data = request.get_json() or {}
+    ok, mem, msg = save_memory(
+        user_id=current_user.id,
+        category=str(data.get("category", "preference")).strip(),
+        content=str(data.get("content", "")).strip(),
+        source_type=str(data.get("source_type", "user_confirmed")).strip(),
+        source_ref=data.get("source_ref"),
+        user_confirmed=bool(data.get("user_confirmed", True)),
+        ttl_days=data.get("ttl_days"),
+    )
+    if not ok:
+        return jsonify({"error": msg}), 400
+    return jsonify({"success": True, "memory": mem, "message": msg}), 201
+
+
+@privacy_bp.route("/api/privacy/memories/<int:memory_id>", methods=["PATCH", "DELETE"])
+@login_required
+def api_memory_item(memory_id):
+    """Updates/confirms or deletes a single memory record owned by current_user."""
+    from services.memory import update_user_memory, delete_user_memory
+    if request.method == "DELETE":
+        ok, msg = delete_user_memory(current_user.id, memory_id)
+        if not ok:
+            return jsonify({"error": msg}), 403 if "Forbidden" in msg else 404
+        return jsonify({"success": True, "message": msg}), 200
+
+    data = request.get_json() or {}
+    ok, mem, msg = update_user_memory(
+        user_id=current_user.id,
+        memory_id=memory_id,
+        content=data.get("content"),
+        user_confirmed=data.get("user_confirmed"),
+    )
+    if not ok:
+        return jsonify({"error": msg}), 403 if "Forbidden" in msg else 400
+    return jsonify({"success": True, "memory": mem, "message": msg}), 200
+
+
+@privacy_bp.route("/api/privacy/memories/clear", methods=["DELETE"])
+@login_required
+def api_clear_memories():
+    """Clears all optional long-term memories for current_user."""
+    from services.memory import clear_user_memories
+    cleared = clear_user_memories(current_user.id)
+    return jsonify({"success": True, "cleared": cleared}), 200

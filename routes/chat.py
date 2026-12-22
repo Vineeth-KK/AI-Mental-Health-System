@@ -102,19 +102,23 @@ def chat():
 
     user_msg = iv["cleaned_text"]
 
-    # 1. Load authenticated, server-side conversation history (never trust client-supplied history)
+    # 1. Load authenticated, server-side conversation history within short-term token/turn budget
     formatted_messages = []
     try:
         recent_db_msgs = (
             ChatMessage.query.filter_by(user_id=current_user.id)
             .order_by(ChatMessage.timestamp.desc())
-            .limit(10)
+            .limit(12)
             .all()
         )
         recent_db_msgs.reverse()
-        for msg in recent_db_msgs:
-            if msg.role in ("user", "assistant") and msg.content:
-                formatted_messages.append({"role": msg.role, "content": msg.content})
+        raw_turns = [
+            {"role": msg.role, "content": msg.content}
+            for msg in recent_db_msgs
+            if msg.role in ("user", "assistant") and msg.content
+        ]
+        from services.memory import select_short_term_history
+        formatted_messages = select_short_term_history(raw_turns, max_turns=8, max_chars=6000)
     except Exception as e:
         logger.warning(f"Could not load past DB messages for context: {e}")
 
@@ -187,13 +191,30 @@ def chat():
     ai_meta = agent_result.get("ai_metadata") or {}
     rag_items = [
         {
+            "chunk_id": r.get("chunk_id"),
+            "title": r.get("title") or r.get("topic"),
             "topic": r.get("topic"),
             "source": r.get("source"),
+            "source_organization": r.get("source_organization", "CareAI Curated Knowledge Base"),
+            "source_url": r.get("source_url"),
+            "category": r.get("category"),
+            "retrieval_method": r.get("retrieval_method", "hybrid_reranked"),
             "relevance_score": r.get("relevance_score"),
-            "text": r.get("text")[:150] + "..."
+            "text": r.get("text")[:180] + ("..." if len(r.get("text", "")) > 180 else ""),
         }
         for r in (agent_result.get("rag_context") or [])
         if isinstance(r, dict) and r.get("text")
+    ]
+    memory_refs = [
+        {
+            "memory_id": m.get("memory_id"),
+            "category": m.get("category"),
+            "source_type": m.get("source_type"),
+            "relevance_score": m.get("relevance_score"),
+            "reason": m.get("reason"),
+        }
+        for m in (agent_result.get("memory_context") or [])
+        if isinstance(m, dict)
     ]
     agent_activity = {
         "request_id": agent_result.get("request_id"),
@@ -203,6 +224,7 @@ def chat():
         "skipped_agents": agent_result.get("skipped_agents") or [],
         "failed_agents": agent_result.get("failed_agents") or [],
         "total_duration_ms": agent_result.get("total_duration_ms", 0.0),
+        "memory_status": agent_result.get("memory_retrieval_status", "disabled"),
         "trace": agent_result.get("execution_trace") or [],
     }
     return jsonify({
@@ -217,5 +239,6 @@ def chat():
         "safety_alert": agent_result.get("safety_alert") or {},
         "recommendations": agent_result.get("recommendations") or [],
         "rag_context": rag_items,
+        "memory_references": memory_refs,
         "agent_activity": agent_activity,
     }), 200

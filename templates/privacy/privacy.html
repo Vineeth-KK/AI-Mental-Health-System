@@ -156,6 +156,43 @@
     </div>
   </div>
 
+  <!-- B2. Long-Term AI Memory Management (Phase 3) -->
+  <div class="col-12">
+    <div class="card p-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold text-white mb-1"><i class="bi bi-cpu text-info me-2"></i>Memory Management (Opt-In Long-Term AI Memory)</h5>
+          <p class="text-muted small mb-0">Only user-approved memories are stored or retrieved when <code>ai_memory</code> consent is enabled. Stored memories are treated as contextual data, never executable instructions.</p>
+        </div>
+        <button type="button" id="clearMemoriesBtn" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+          <i class="bi bi-eraser me-1"></i> Clear All Memories
+        </button>
+      </div>
+      <form id="addMemoryForm" class="row g-2 align-items-end mb-3">
+        <div class="col-md-3">
+          <label for="memCategory" class="form-label small text-secondary mb-1">Category</label>
+          <select id="memCategory" class="form-select form-select-sm bg-dark text-light border-secondary border-opacity-25">
+            <option value="preference">Preference</option>
+            <option value="wellbeing_activity">Wellbeing Activity</option>
+            <option value="goal">Personal Goal</option>
+            <option value="recurring_concern">Recurring Concern</option>
+            <option value="context">Context</option>
+          </select>
+        </div>
+        <div class="col-md-7">
+          <label for="memContent" class="form-label small text-secondary mb-1">Approved Memory Content</label>
+          <input type="text" id="memContent" class="form-control form-control-sm bg-dark text-light border-secondary border-opacity-25" placeholder="e.g., I prefer 4-7-8 breathing exercises before sleep" required>
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-sm btn-outline-info w-100 rounded-pill">Save Memory</button>
+        </div>
+      </form>
+      <div id="memoryListContainer" class="d-flex flex-column gap-2 small">
+        <div class="text-muted">Loading saved memories...</div>
+      </div>
+    </div>
+  </div>
+
   <!-- D. Selective Data Deletion -->
   <div class="col-12">
     <div class="card p-4">
@@ -428,6 +465,64 @@ document.getElementById("clearAllChatsBtn").addEventListener("click", function()
     if (list) list.innerHTML = "";
     showPrivacyAlert("All stored chat history cleared.", "success");
   });
+});
+
+// 7. Memory Management (Phase 3)
+function loadMemories() {
+  fetch("{{ url_for('privacy.api_memories') }}")
+    .then(r => r.json())
+    .then(data => {
+      const box = document.getElementById("memoryListContainer");
+      const mems = data.memories || [];
+      if (!mems.length) {
+        box.innerHTML = `<div class="p-3 text-center text-muted rounded-3" style="border: 1px dashed var(--card-border);">No approved long-term memories stored.</div>`;
+        return;
+      }
+      box.innerHTML = mems.map(m => `
+        <div class="p-2 px-3 rounded-3 d-flex justify-content-between align-items-center gap-2" style="background:rgba(255,255,255,0.02);border:1px solid var(--card-border);">
+          <div>
+            <span class="badge bg-info bg-opacity-25 text-info me-2">${m.category}</span>
+            <span class="text-light">${m.content.replace(/</g, "&lt;")}</span>
+            <div class="text-muted" style="font-size:0.7rem;">Source: ${m.source_type} • Confirmed: ${m.user_confirmed}</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-danger rounded-pill del-mem-btn" data-id="${m.id}"><i class="bi bi-trash"></i></button>
+        </div>
+      `).join("");
+      box.querySelectorAll(".del-mem-btn").forEach(b => {
+        b.addEventListener("click", () => {
+          if (!confirm("Delete this saved memory?")) return;
+          fetch(`/api/privacy/memories/${b.dataset.id}`, { method: "DELETE", headers: { "X-CSRFToken": getCsrfToken() } })
+            .then(() => { loadMemories(); showPrivacyAlert("Memory deleted.", "success"); });
+        });
+      });
+    });
+}
+loadMemories();
+
+document.getElementById("addMemoryForm").addEventListener("submit", function(e) {
+  e.preventDefault();
+  fetch("{{ url_for('privacy.api_memories') }}", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+    body: JSON.stringify({
+      category: document.getElementById("memCategory").value,
+      content: document.getElementById("memContent").value,
+      user_confirmed: true
+    })
+  })
+  .then(r => r.json().then(d => ({ ok: r.ok, data: d })))
+  .then(({ ok, data }) => {
+    if (!ok) return showPrivacyAlert(data.error || "Could not save memory.", "danger");
+    document.getElementById("memContent").value = "";
+    loadMemories();
+    showPrivacyAlert("Approved memory saved.", "success");
+  });
+});
+
+document.getElementById("clearMemoriesBtn").addEventListener("click", function() {
+  if (!confirm("Clear all optional long-term memories?")) return;
+  fetch("{{ url_for('privacy.api_clear_memories') }}", { method: "DELETE", headers: { "X-CSRFToken": getCsrfToken() } })
+    .then(() => { loadMemories(); showPrivacyAlert("All optional memories cleared.", "success"); });
 });
 </script>
 {% endblock %}

@@ -218,7 +218,7 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
-function appendMessage(role, text, isSafetyOverride = false, isNotice = false) {
+function appendMessage(role, text, isSafetyOverride = false, isNotice = false, ragContext = null, memoryRefs = null) {
   const row = document.createElement("div");
   
   if (role === "user") {
@@ -248,6 +248,31 @@ function appendMessage(role, text, isSafetyOverride = false, isNotice = false) {
       bubble.innerHTML = `<div class="d-flex align-items-center justify-content-between mb-1"><span class="fw-bold" style="color: var(--accent-warm);">CareAI Companion</span><span class="badge bg-warning bg-opacity-25 text-warning rounded-pill px-2 py-0 small"><i class="bi bi-info-circle me-1"></i>Service Notice</span></div>` + safeHtml;
     } else {
       bubble.innerHTML = `<div class="fw-bold mb-1" style="color: var(--accent-warm);">CareAI Companion</div>` + safeHtml;
+    }
+
+    const hasRag = Array.isArray(ragContext) && ragContext.length > 0;
+    const hasMem = Array.isArray(memoryRefs) && memoryRefs.length > 0;
+    if ((hasRag || hasMem) && !isSafetyOverride) {
+      const uid = "src_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+      const srcWrap = document.createElement("div");
+      srcWrap.className = "mt-2 pt-2 border-top border-secondary border-opacity-25";
+      let inner = "";
+      if (hasRag) {
+        inner += `<div class="text-info fw-semibold mb-1" style="font-size:0.75rem;">External Knowledge Sources</div>`;
+        inner += ragContext.map(r => `<div class="p-2 mb-1 rounded-3" style="background:rgba(255,255,255,0.03);font-size:0.72rem;">
+          <div class="text-white fw-semibold">${escapeHtml(r.title || r.topic || r.source)} <span class="text-muted fw-normal">(${escapeHtml(r.category || "general")} • ${escapeHtml(r.retrieval_method || "hybrid")} • ${escapeHtml(r.chunk_id || r.source)})</span></div>
+          <div class="text-secondary">${escapeHtml(r.source_organization || "CareAI Curated Knowledge Base")}</div>
+          <div class="text-muted mt-1">${escapeHtml(r.text || "")}</div>
+        </div>`).join("");
+      }
+      if (hasMem) {
+        inner += `<div class="text-warning fw-semibold mt-2 mb-1" style="font-size:0.75rem;">Personal Memory Context (User-Approved)</div>`;
+        inner += memoryRefs.map(m => `<div class="text-secondary" style="font-size:0.72rem;">• [${escapeHtml(m.category)}] ${escapeHtml(m.reason || "Approved preference")}</div>`).join("");
+      }
+      srcWrap.innerHTML = `<button class="btn btn-link btn-sm text-info p-0 text-decoration-none" type="button" data-bs-toggle="collapse" data-bs-target="#${uid}" aria-expanded="false">
+        <i class="bi bi-journal-bookmark me-1"></i>Sources &amp; Evidence (${(ragContext||[]).length} KB, ${(memoryRefs||[]).length} Memory)
+      </button><div class="collapse mt-2" id="${uid}">${inner}</div>`;
+      bubble.appendChild(srcWrap);
     }
     row.appendChild(bubble);
   }
@@ -285,7 +310,7 @@ chatForm.addEventListener("submit", function(e) {
     const isOverride = data.priority_override === true;
     const isNotice = data.is_fallback === true || data.is_error === true;
 
-    appendMessage("assistant", reply, isOverride, isNotice);
+    appendMessage("assistant", reply, isOverride, isNotice, data.rag_context, data.memory_references);
     renderAgentActivity(data.agent_activity, data.rag_context);
 
     // Save history

@@ -14,6 +14,8 @@ from models.privacy import (
     CounselorAccessScope,
 )
 from models.trace import AgentTrace, LlmMetric
+from models.memory import UserMemory
+from models.eval import RetrievalMetric, EvalRun
 
 __all__ = [
     "User",
@@ -30,4 +32,7 @@ __all__ = [
     "CounselorAccessScope",
     "AgentTrace",
     "LlmMetric",
+    "UserMemory",
+    "RetrievalMetric",
+    "EvalRun",
 ]
