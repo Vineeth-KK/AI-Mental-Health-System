@@ -15,7 +15,7 @@
             <span class="position-absolute bottom-0 end-0 bg-success border border-2 rounded-circle" style="width: 11px; height: 11px; border-color: var(--bg-surface) !important;"></span>
           </div>
           <div>
-            <h1 class="h5 fw-bold mb-0">CareAI Companion</h1>
+            <h1 class="editorial-heading mb-0" style="font-size: 1.45rem;">CareAI Companion</h1>
             <div class="text-muted small d-flex flex-wrap align-items-center gap-2 mt-1">
               <span class="pill-badge pill-badge-emerald py-0 px-2">Active</span>
               <span>Six-Agent LangGraph &bull; Non-diagnostic wellbeing support</span>
@@ -93,9 +93,16 @@
             <button type="button" id="micBtn" aria-label="Start voice input" class="btn btn-sm btn-outline-primary rounded-pill px-3">
               <i class="bi bi-mic-fill me-1"></i><span id="micLabel">Voice Input</span>
             </button>
-            <button type="button" id="micStopBtn" aria-label="Stop recording" class="btn btn-sm btn-outline-warning rounded-pill d-none">Stop</button>
+            <button type="button" id="micStopBtn" aria-label="Stop recording" class="btn btn-sm btn-outline-warning rounded-pill d-none">
+              <i class="bi bi-stop-fill me-1"></i>Stop
+            </button>
             <button type="button" id="micCancelBtn" aria-label="Cancel recording" class="btn btn-sm btn-outline-danger rounded-pill d-none">Cancel</button>
-            <span id="voiceStatusBadge" class="small text-muted" aria-live="polite"></span>
+            <button type="button" id="toggleTranscriptBtn" aria-expanded="false" aria-controls="liveTranscriptPanel" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+              <i class="bi bi-card-text me-1"></i><span>Show Transcription</span>
+            </button>
+            <span id="voiceRecordingDot" class="d-none rounded-circle bg-danger flex-shrink-0" style="width: 9px; height: 9px;" aria-hidden="true"></span>
+            <span id="voiceTimerBadge" class="small text-muted tabular-nums d-none">00:00</span>
+            <span id="voiceStatusBadge" class="small text-muted" aria-live="polite">Ready to record</span>
           </div>
           <div class="d-flex flex-wrap align-items-center gap-2">
             <button type="button" id="ttsSpeakBtn" aria-label="Read last reply aloud" class="btn btn-sm btn-outline-secondary rounded-pill px-3" disabled>
@@ -107,6 +114,20 @@
               <option value="1.0" selected>1.0x</option>
               <option value="1.25">1.25x</option>
             </select>
+          </div>
+        </div>
+
+        <!-- Optional Live Transcription Panel (Hidden by Default) -->
+        <div id="liveTranscriptPanel" class="care-surface-subtle p-3 mb-3 d-none">
+          <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
+            <label for="liveTranscriptEditor" class="form-label small fw-semibold mb-0">
+              <i class="bi bi-mic me-1"></i>Live Transcription (Editable &bull; Position Cursor to Insert)
+            </label>
+            <span id="interimTranscriptLine" class="small text-muted fst-italic"></span>
+          </div>
+          <textarea id="liveTranscriptEditor" class="form-control form-control-sm" rows="3" placeholder="Spoken words will appear here in real time. You can edit or place your cursor anywhere before resuming recording."></textarea>
+          <div class="text-muted mt-2" style="font-size: 0.74rem;">
+            <i class="bi bi-info-circle me-1"></i>Browser speech recognition may process audio via your browser's external speech service. Transcripts are never sent automatically.
           </div>
         </div>
 
@@ -308,79 +329,438 @@ function appendMessage(role, text, isSafetyOverride = false, isNotice = false, r
 let lastInputModality = "text";
 let lastReplyText = "";
 let lastReplyValidated = false;
-let voiceRec = null;
-let voiceTimer = null;
-let voiceSeconds = 0;
 
+const SILENCE_TIMEOUT_MS = 5000;
 const micBtn = document.getElementById("micBtn");
+const micLabel = document.getElementById("micLabel");
 const micStopBtn = document.getElementById("micStopBtn");
 const micCancelBtn = document.getElementById("micCancelBtn");
+const toggleTranscriptBtn = document.getElementById("toggleTranscriptBtn");
+const liveTranscriptPanel = document.getElementById("liveTranscriptPanel");
+const liveTranscriptEditor = document.getElementById("liveTranscriptEditor");
+const interimTranscriptLine = document.getElementById("interimTranscriptLine");
+const voiceRecordingDot = document.getElementById("voiceRecordingDot");
+const voiceTimerBadge = document.getElementById("voiceTimerBadge");
 const voiceStatusBadge = document.getElementById("voiceStatusBadge");
 const voiceLangSelect = document.getElementById("voiceLangSelect");
 const ttsSpeakBtn = document.getElementById("ttsSpeakBtn");
 const ttsStopBtn = document.getElementById("ttsStopBtn");
 const ttsSpeedSelect = document.getElementById("ttsSpeedSelect");
 
-function resetMicUi(msg) {
-  if (voiceTimer) { clearInterval(voiceTimer); voiceTimer = null; }
-  micBtn.disabled = false;
-  micBtn.classList.remove("voice-recording-active", "btn-danger");
-  micBtn.classList.add("btn-outline-primary");
-  micStopBtn.classList.add("d-none");
-  micCancelBtn.classList.add("d-none");
-  if (msg !== undefined) voiceStatusBadge.textContent = msg;
+const voiceState = {
+  status: "ready", // ready | recording | listening | transcribing | paused | permission_denied | error | unsupported
+  isActive: false,
+  stopReason: null, // manual | silence_timeout | cancel | permission_denied | error | null
+  recognition: null,
+  mediaStream: null,
+  audioCtx: null,
+  vadRaf: null,
+  elapsedTimer: null,
+  silenceTimer: null,
+  elapsedSeconds: 0,
+  lastSpeechAt: 0,
+  // Cursor-preserving continuous transcription buffers
+  baseBefore: "",
+  baseAfter: "",
+  sessionFinalized: "",
+  sessionInterim: "",
+  processedFinalCount: 0,
+  lastCursorPos: null,
+  transcriptVisible: false,
+};
+
+function formatElapsed(secs) {
+  const m = String(Math.floor(secs / 60)).padStart(2, "0");
+  const s = String(secs % 60).padStart(2, "0");
+  return `${m}:${s}`;
 }
 
+function setVoiceStatus(statusKey, message) {
+  voiceState.status = statusKey;
+  if (voiceStatusBadge) voiceStatusBadge.textContent = message;
+}
+
+function joinWithSpacing(left, middle, right) {
+  let out = left || "";
+  const mid = (middle || "").trim();
+  if (mid) {
+    if (out && !/\s$/.test(out)) out += " ";
+    out += mid;
+  }
+  const tail = right || "";
+  if (tail) {
+    if (out && !/\s$/.test(out) && !/^\s/.test(tail)) out += " ";
+    out += tail;
+  }
+  return out;
+}
+
+function renderComposedTranscript() {
+  const spoken = [voiceState.sessionFinalized, voiceState.sessionInterim].filter(Boolean).join(" ").trim();
+  const composed = joinWithSpacing(voiceState.baseBefore, spoken, voiceState.baseAfter);
+  if (chatInput && chatInput.value !== composed) {
+    chatInput.value = composed;
+  }
+  if (liveTranscriptEditor && liveTranscriptEditor.value !== composed) {
+    liveTranscriptEditor.value = composed;
+  }
+  if (interimTranscriptLine) {
+    interimTranscriptLine.textContent = voiceState.sessionInterim ? `Transcribing: "${voiceState.sessionInterim}"` : "";
+  }
+  if (spoken) lastInputModality = "voice";
+  return composed;
+}
+
+function snapshotInsertionPoint() {
+  const activeEditor = (voiceState.transcriptVisible && liveTranscriptEditor) ? liveTranscriptEditor : chatInput;
+  const currentText = (liveTranscriptEditor && voiceState.transcriptVisible ? liveTranscriptEditor.value : (chatInput ? chatInput.value : "")) || "";
+  let selStart = currentText.length;
+  let selEnd = currentText.length;
+
+  if (activeEditor && typeof activeEditor.selectionStart === "number") {
+    const hasExplicitCursor = (document.activeElement === activeEditor) || (voiceState.lastCursorPos !== null);
+    if (document.activeElement === activeEditor) {
+      selStart = activeEditor.selectionStart;
+      selEnd = typeof activeEditor.selectionEnd === "number" ? activeEditor.selectionEnd : selStart;
+    } else if (voiceState.lastCursorPos !== null && voiceState.lastCursorPos <= currentText.length) {
+      selStart = voiceState.lastCursorPos;
+      selEnd = voiceState.lastCursorPos;
+    } else if (!hasExplicitCursor) {
+      selStart = currentText.length;
+      selEnd = currentText.length;
+    }
+  }
+
+  voiceState.baseBefore = currentText.slice(0, selStart);
+  voiceState.baseAfter = currentText.slice(selEnd);
+  voiceState.sessionFinalized = "";
+  voiceState.sessionInterim = "";
+  voiceState.processedFinalCount = 0;
+}
+
+function stopMediaHardware() {
+  if (voiceState.vadRaf) {
+    cancelAnimationFrame(voiceState.vadRaf);
+    voiceState.vadRaf = null;
+  }
+  if (voiceState.audioCtx) {
+    try { voiceState.audioCtx.close(); } catch (_) {}
+    voiceState.audioCtx = null;
+  }
+  if (voiceState.mediaStream) {
+    try {
+      voiceState.mediaStream.getTracks().forEach(t => t.stop());
+    } catch (_) {}
+    voiceState.mediaStream = null;
+  }
+}
+
+function clearTimers() {
+  if (voiceState.elapsedTimer) {
+    clearInterval(voiceState.elapsedTimer);
+    voiceState.elapsedTimer = null;
+  }
+  if (voiceState.silenceTimer) {
+    clearTimeout(voiceState.silenceTimer);
+    voiceState.silenceTimer = null;
+  }
+}
+
+function resetSilenceTimer() {
+  voiceState.lastSpeechAt = Date.now();
+  if (voiceState.silenceTimer) clearTimeout(voiceState.silenceTimer);
+  if (!voiceState.isActive) return;
+  voiceState.silenceTimer = setTimeout(() => {
+    if (voiceState.isActive) {
+      stopVoiceSession("silence_timeout", "Paused — stopped after 5s of silence. Review or resume.");
+    }
+  }, SILENCE_TIMEOUT_MS);
+}
+
+function finalizeBuffersIntoBase() {
+  const full = renderComposedTranscript();
+  voiceState.baseBefore = full;
+  voiceState.baseAfter = "";
+  voiceState.sessionFinalized = "";
+  voiceState.sessionInterim = "";
+  voiceState.lastCursorPos = full.length;
+}
+
+function stopVoiceSession(reason, statusMsg) {
+  voiceState.isActive = false;
+  voiceState.stopReason = reason;
+  clearTimers();
+  stopMediaHardware();
+
+  if (voiceState.recognition) {
+    try {
+      if (reason === "cancel") voiceState.recognition.abort();
+      else voiceState.recognition.stop();
+    } catch (_) {}
+    voiceState.recognition = null;
+  }
+
+  if (reason !== "cancel") {
+    finalizeBuffersIntoBase();
+  }
+
+  if (micBtn) {
+    micBtn.disabled = false;
+    micBtn.classList.remove("voice-recording-active", "btn-danger");
+    micBtn.classList.add("btn-outline-primary");
+  }
+  if (micLabel) micLabel.textContent = "Voice Input";
+  micStopBtn?.classList.add("d-none");
+  micCancelBtn?.classList.add("d-none");
+  voiceRecordingDot?.classList.add("d-none");
+  voiceTimerBadge?.classList.add("d-none");
+  if (interimTranscriptLine) interimTranscriptLine.textContent = "";
+
+  const mappedStatus = reason === "permission_denied" ? "permission_denied"
+    : reason === "error" ? "error"
+    : "paused";
+  setVoiceStatus(mappedStatus, statusMsg || "Paused — transcript preserved.");
+}
+
+async function startSpeechActivityDetector() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  voiceState.mediaStream = stream;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+  const ctx = new AudioCtx();
+  voiceState.audioCtx = ctx;
+  const source = ctx.createMediaStreamSource(stream);
+  const analyser = ctx.createAnalyser();
+  analyser.fftSize = 512;
+  source.connect(analyser);
+  const data = new Uint8Array(analyser.fftSize);
+
+  const checkAudio = () => {
+    if (!voiceState.isActive) return;
+    analyser.getByteTimeDomainData(data);
+    let sumSq = 0;
+    for (let i = 0; i < data.length; i++) {
+      const norm = (data[i] - 128) / 128;
+      sumSq += norm * norm;
+    }
+    const rms = Math.sqrt(sumSq / data.length);
+    if (rms > 0.022) {
+      resetSilenceTimer();
+    }
+    voiceState.vadRaf = requestAnimationFrame(checkAudio);
+  };
+  voiceState.vadRaf = requestAnimationFrame(checkAudio);
+}
+
+function launchRecognitionInstance() {
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec || !voiceState.isActive) return;
+  const langMap = { en: "en-US", ml: "ml-IN", hi: "hi-IN" };
+  const rec = new SpeechRec();
+  rec.lang = langMap[voiceLangSelect.value] || "en-US";
+  rec.continuous = true;
+  rec.interimResults = true;
+  voiceState.recognition = rec;
+  voiceState.processedFinalCount = 0;
+
+  rec.onstart = () => {
+    if (voiceState.isActive) setVoiceStatus("listening", "Listening...");
+  };
+
+  rec.onspeechstart = () => {
+    if (voiceState.isActive) {
+      setVoiceStatus("transcribing", "Transcribing...");
+      resetSilenceTimer();
+    }
+  };
+
+  rec.onresult = (ev) => {
+    if (!voiceState.isActive) return;
+    resetSilenceTimer();
+    setVoiceStatus("transcribing", "Transcribing...");
+
+    let newFinals = [];
+    let interimPieces = [];
+    for (let i = 0; i < ev.results.length; i++) {
+      const res = ev.results[i];
+      const txt = (res[0] && res[0].transcript ? res[0].transcript : "").trim();
+      if (!txt) continue;
+      if (res.isFinal) {
+        if (i >= voiceState.processedFinalCount) {
+          newFinals.push(txt);
+          voiceState.processedFinalCount = i + 1;
+        }
+      } else {
+        interimPieces.push(txt);
+      }
+    }
+
+    if (newFinals.length > 0) {
+      const chunk = newFinals.join(" ").trim();
+      if (chunk) {
+        voiceState.sessionFinalized = voiceState.sessionFinalized
+          ? `${voiceState.sessionFinalized} ${chunk}`
+          : chunk;
+      }
+    }
+    voiceState.sessionInterim = interimPieces.join(" ").trim();
+    renderComposedTranscript();
+  };
+
+  rec.onerror = (ev) => {
+    if (!voiceState.isActive) return;
+    if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+      stopVoiceSession("permission_denied", "Microphone permission denied. Use text input.");
+      return;
+    }
+    if (ev.error === "no-speech" || ev.error === "aborted") {
+      // Short pause or non-fatal interruption: let silence timer / onend handle
+      return;
+    }
+    stopVoiceSession("error", `Recording error: ${ev.error}`);
+  };
+
+  rec.onend = () => {
+    // Commit current finalized chunk before any restart
+    if (voiceState.sessionFinalized) {
+      const committed = joinWithSpacing(voiceState.baseBefore, voiceState.sessionFinalized, "");
+      voiceState.baseBefore = committed;
+      voiceState.sessionFinalized = "";
+      voiceState.sessionInterim = "";
+    }
+    // Restart ONLY if session is still active and was NOT stopped manually, timed out, cancelled, or errored
+    if (voiceState.isActive && !voiceState.stopReason) {
+      setTimeout(() => {
+        if (voiceState.isActive && !voiceState.stopReason) {
+          launchRecognitionInstance();
+        }
+      }, 150);
+    }
+  };
+
+  try {
+    rec.start();
+  } catch (err) {
+    stopVoiceSession("error", "Recording error starting speech recognition.");
+  }
+}
+
+// Toggle Show / Hide Transcription without interrupting recording or silence timer
+toggleTranscriptBtn?.addEventListener("click", () => {
+  voiceState.transcriptVisible = !voiceState.transcriptVisible;
+  if (liveTranscriptPanel) {
+    liveTranscriptPanel.classList.toggle("d-none", !voiceState.transcriptVisible);
+  }
+  toggleTranscriptBtn.setAttribute("aria-expanded", voiceState.transcriptVisible ? "true" : "false");
+  const lbl = toggleTranscriptBtn.querySelector("span");
+  if (lbl) lbl.textContent = voiceState.transcriptVisible ? "Hide Transcription" : "Show Transcription";
+  if (voiceState.transcriptVisible && liveTranscriptEditor) {
+    liveTranscriptEditor.value = chatInput ? chatInput.value : liveTranscriptEditor.value;
+  }
+});
+
+// Bidirectional editing & cursor tracking
+function syncFromEditor(sourceEl, targetEl) {
+  if (!sourceEl) return;
+  if (targetEl && targetEl.value !== sourceEl.value) {
+    targetEl.value = sourceEl.value;
+  }
+  if (typeof sourceEl.selectionStart === "number") {
+    voiceState.lastCursorPos = sourceEl.selectionStart;
+  }
+}
+
+liveTranscriptEditor?.addEventListener("input", () => syncFromEditor(liveTranscriptEditor, chatInput));
+liveTranscriptEditor?.addEventListener("click", () => syncFromEditor(liveTranscriptEditor, null));
+liveTranscriptEditor?.addEventListener("keyup", () => syncFromEditor(liveTranscriptEditor, null));
+chatInput?.addEventListener("input", () => syncFromEditor(chatInput, liveTranscriptEditor));
+chatInput?.addEventListener("click", () => syncFromEditor(chatInput, null));
+chatInput?.addEventListener("keyup", () => syncFromEditor(chatInput, null));
+
 micBtn?.addEventListener("click", async () => {
+  if (voiceState.isActive) return; // Prevent overlapping sessions
+
   const capRes = await fetch("/api/voice/capabilities").then(r => r.json()).catch(() => null);
   if (!capRes || !capRes.consents || !capRes.consents.voice_processing) {
-    voiceStatusBadge.textContent = "Enable 'Voice Companion' consent in Privacy & Settings first.";
+    setVoiceStatus("permission_denied", "Enable 'Voice Companion' consent in Privacy & Settings first.");
     return;
   }
+
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) {
-    voiceStatusBadge.textContent = "Browser speech recognition unsupported; please type below.";
+    setVoiceStatus("unsupported", "Unsupported browser for speech recognition; please type below.");
     return;
   }
-  const langMap = { en: "en-US", ml: "ml-IN", hi: "hi-IN" };
-  voiceRec = new SpeechRec();
-  voiceRec.lang = langMap[voiceLangSelect.value] || "en-US";
-  voiceRec.interimResults = true;
-  voiceSeconds = 0;
-  voiceStatusBadge.textContent = "Listening (0s)...";
+
+  snapshotInsertionPoint();
+  voiceState.isActive = true;
+  voiceState.stopReason = null;
+  voiceState.elapsedSeconds = 0;
+
   micBtn.disabled = true;
   micBtn.classList.remove("btn-outline-primary");
   micBtn.classList.add("btn-danger", "voice-recording-active");
-  micStopBtn.classList.remove("d-none");
-  micCancelBtn.classList.remove("d-none");
-  voiceTimer = setInterval(() => {
-    voiceSeconds += 1;
-    voiceStatusBadge.textContent = `Listening (${voiceSeconds}s)...`;
-    if (voiceSeconds >= 120) { voiceRec.stop(); }
+  if (micLabel) micLabel.textContent = "Recording";
+  micStopBtn?.classList.remove("d-none");
+  micCancelBtn?.classList.remove("d-none");
+  voiceRecordingDot?.classList.remove("d-none");
+  if (voiceTimerBadge) {
+    voiceTimerBadge.textContent = "00:00";
+    voiceTimerBadge.classList.remove("d-none");
+  }
+  setVoiceStatus("recording", "Recording...");
+
+  try {
+    await startSpeechActivityDetector();
+  } catch (err) {
+    if (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")) {
+      stopVoiceSession("permission_denied", "Microphone permission denied. Use text input.");
+      return;
+    }
+    // Non-fatal if getUserMedia is unavailable in headless/limited env; SpeechRecognition still runs
+  }
+
+  voiceState.elapsedTimer = setInterval(() => {
+    voiceState.elapsedSeconds += 1;
+    if (voiceTimerBadge) voiceTimerBadge.textContent = formatElapsed(voiceState.elapsedSeconds);
   }, 1000);
 
-  voiceRec.onresult = (ev) => {
-    let txt = "";
-    for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
-    chatInput.value = txt.trim();
-    lastInputModality = "voice";
-  };
-  voiceRec.onerror = (ev) => {
-    resetMicUi(ev.error === "not-allowed" ? "Microphone permission denied. Use text input." : `Voice error: ${ev.error}`);
-  };
-  voiceRec.onend = () => {
-    resetMicUi(chatInput.value ? "Transcript ready — review & edit before sending." : "No speech detected.");
-  };
-  voiceRec.start();
+  resetSilenceTimer();
+  launchRecognitionInstance();
 });
 
-micStopBtn?.addEventListener("click", () => { if (voiceRec) voiceRec.stop(); });
-micCancelBtn?.addEventListener("click", () => {
-  if (voiceRec) { voiceRec.abort(); }
-  chatInput.value = "";
-  lastInputModality = "text";
-  resetMicUi("Voice input cancelled.");
+micStopBtn?.addEventListener("click", () => {
+  if (!voiceState.isActive) return;
+  stopVoiceSession("manual", chatInput.value ? "Paused — transcript preserved. Review or edit before sending." : "Paused — no speech detected.");
 });
+
+micCancelBtn?.addEventListener("click", () => {
+  const restored = joinWithSpacing(voiceState.baseBefore, "", voiceState.baseAfter);
+  stopVoiceSession("cancel", "Voice input cancelled.");
+  if (chatInput) chatInput.value = restored;
+  if (liveTranscriptEditor) liveTranscriptEditor.value = restored;
+  if (!restored) lastInputModality = "text";
+});
+
+window.addEventListener("beforeunload", () => {
+  if (voiceState.isActive) stopVoiceSession("cancel", "");
+  stopMediaHardware();
+});
+window.addEventListener("pagehide", () => {
+  if (voiceState.isActive) stopVoiceSession("cancel", "");
+  stopMediaHardware();
+});
+
+// Expose clean controller for automated verification without affecting UI
+window.CareAIVoice = {
+  state: voiceState,
+  SILENCE_TIMEOUT_MS,
+  snapshotInsertionPoint,
+  renderComposedTranscript,
+  resetSilenceTimer,
+  stopVoiceSession,
+};
 
 ttsSpeakBtn?.addEventListener("click", async () => {
   if (!lastReplyText || !window.speechSynthesis) return;
@@ -415,10 +795,17 @@ chatForm.addEventListener("submit", function (e) {
   const text = chatInput.value.trim();
   if (!text) return;
 
+  if (voiceState.isActive) stopVoiceSession("manual", "Ready to record");
   const modalityToSend = lastInputModality;
   lastInputModality = "text";
   appendMessage("user", text);
   chatInput.value = "";
+  if (liveTranscriptEditor) liveTranscriptEditor.value = "";
+  voiceState.baseBefore = "";
+  voiceState.baseAfter = "";
+  voiceState.sessionFinalized = "";
+  voiceState.sessionInterim = "";
+  voiceState.lastCursorPos = null;
   chatInput.focus();
 
   typingIndicator.classList.remove("d-none");

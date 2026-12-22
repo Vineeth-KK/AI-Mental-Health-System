@@ -9,12 +9,12 @@
     <!-- Header Summary -->
     <div class="care-card p-4 mb-4">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-        <div>
+        <div style="flex: 1 1 300px;">
           <div class="pill-badge pill-badge-warm mb-2">
             <i class="bi bi-heart-pulse"></i> Distress Normalization
           </div>
-          <h1 class="h4 fw-bold mb-1">Daily Wellbeing Check-In</h1>
-          <p class="text-muted small mb-0" style="max-width: 560px;">
+          <h1 class="editorial-heading mb-1" style="font-size: 1.85rem;">Daily Wellbeing Check-In</h1>
+          <p class="text-muted small mb-0" style="max-width: 480px;">
             Rate your 5 core wellbeing indicators on a 1–10 scale. CareAI computes a deterministic distress index (0.00–1.00) and coordinates multi-agent support.
           </p>
         </div>
@@ -211,19 +211,22 @@
   <!-- Right Sidebar: Breathing Visualizer & Context -->
   <div class="col-lg-5 col-xl-4">
     <div class="d-flex flex-column gap-4">
-      <div class="care-card p-4">
-        <h2 class="h6 fw-bold mb-2"><i class="bi bi-wind text-info me-2"></i>Calm Breathing Visualizer</h2>
-        <p class="text-muted small mb-3">Sync your breath with the 4-7-8 rhythm below before rating your state.</p>
+      <div class="care-card overflow-hidden p-0">
+        <img src="{{ url_for('static', filename='img/breathing-meadow-md.webp') }}" alt="Serene morning meadow" class="w-100" style="height: 110px; object-fit: cover;" loading="lazy">
+        <div class="p-4">
+          <h2 class="h6 fw-bold mb-2"><i class="bi bi-wind text-info me-2"></i>Calm Breathing Visualizer</h2>
+          <p class="text-muted small mb-3">Sync your breath with the 4-7-8 rhythm below before rating your state.</p>
 
-        <div class="breathing-box my-3">
-          <div class="breathing-circle">
-            <span class="small fw-bold" style="color: var(--brand-primary);">BREATHE</span>
+          <div class="breathing-box my-3">
+            <div class="breathing-circle">
+              <span class="small fw-bold" style="color: var(--brand-primary);">BREATHE</span>
+            </div>
+            <span class="pill-badge pill-badge-warm mt-3">Inhale 4s &bull; Hold 7s &bull; Exhale 8s</span>
           </div>
-          <span class="pill-badge pill-badge-warm">Inhale 4s &bull; Hold 7s &bull; Exhale 8s</span>
-        </div>
 
-        <div class="text-muted small" style="line-height: 1.55;">
-          <i class="bi bi-info-circle me-1" style="color: var(--brand-primary);"></i> Slow, controlled exhalations help stimulate parasympathetic calming before self-reflection.
+          <div class="text-muted small" style="line-height: 1.55;">
+            <i class="bi bi-info-circle me-1" style="color: var(--brand-primary);"></i> Slow, controlled exhalations help stimulate parasympathetic calming before self-reflection.
+          </div>
         </div>
       </div>
 

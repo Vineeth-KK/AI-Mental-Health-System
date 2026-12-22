@@ -57,6 +57,26 @@ Whenever the user types **exactly** `old` (case-insensitive, trimmed of whitespa
   - Branch: `careai-v2-phase-8` | Tag: `careai-v2-p8` (obj `1fea1a0324b11de572ffc9473d3892db03456df1`)
   - Target Commit SHA: `aed6fb5c1a83af16936f4330edaff4df937546e2`
   - Commit Summary: `feat(careai-v2): complete phase 8 UI/UX redesign with Serene Clinical Clarity`
+- **Phase 9 Production Checkpoint (`phase9` / `oldui`):**
+  - Branch: `careai-v2-pre-restorative-ui` | Tag: `careai-v2-oldui` (obj `63b1931d680cc63ee528d05003bab33e845cd432`) | Tag `careai-v2-p9` (obj `9f57b0ee777e5ddae5a6d5a9fe723b2ca26d2886`)
+  - Target Commit SHA: `04efe2a252831d438a9df56cf14d9ff5dac3e7b7`
+  - Commit Summary: `feat(careai-v2): merge phase 9 production-ready release into master`
+- **Pre-Encore Editorial UI Checkpoint:**
+  - Branch: `careai-v2-pre-editorial-ui` | Tag: `careai-v2-pre-editorial`
+  - Target Commit SHA: `d6391998111de47cc5ee7671dacc598334c928e6`
+  - Commit Summary: `feat(ui): transform CareAI 2.0 to Restorative Intelligence design system`
+
+## Persistent Recovery Trigger: `oldui`
+
+Whenever the user types **exactly** `oldui` (case-insensitive, trimmed of whitespace), treat it as an explicit request to restore the **pre-Restorative Intelligence UI** (`careai-v2-oldui` / `04efe2a252831d438a9df56cf14d9ff5dac3e7b7`) safely without destroying databases, user accounts, chat histories, `.env`, or unrelated backend changes:
+
+1. Verify `refs/heads/careai-v2-pre-restorative-ui` and `refs/tags/careai-v2-oldui^{}` via `git ls-remote origin` match `04efe2a252831d438a9df56cf14d9ff5dac3e7b7`.
+2. Inspect current branch/HEAD/uncommitted state (`git status`, `git branch --show-current`).
+3. Preserve all current work in a new timestamped backup branch before restoring UI files.
+4. Fetch `careai-v2-pre-restorative-ui` and `careai-v2-oldui` from `origin`.
+5. Verify commit integrity (`git rev-parse careai-v2-oldui^{}` equals `04efe2a252831d438a9df56cf14d9ff5dac3e7b7`) and inspect UI differences (`templates/`, `static/`, `app.py` landing route).
+6. Summarize differences and **stop to obtain explicit user confirmation** before restoring UI files (`git checkout careai-v2-oldui -- templates/ static/` or checking out a working branch from `careai-v2-oldui`).
+7. Run safe read-only verification checks (`pytest tests/test_phase8_ui_redesign.py` and `/health`).
 
 ## Persistent Recovery Trigger: `phase8`
 

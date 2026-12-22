@@ -1,5 +1,5 @@
 /**
- * CareAI 2.0 – Theme, Sidebar & Chart Theme Manager
+ * CareAI 2.0 – Editorial Theme, Sidebar & Chart Theme Manager
  * Stores only non-sensitive UI preferences in localStorage.
  */
 (function () {
@@ -51,13 +51,13 @@
   function getChartColors() {
     const styles = getComputedStyle(document.documentElement);
     return {
-      grid: styles.getPropertyValue('--chart-grid').trim() || 'rgba(15, 23, 42, 0.06)',
-      tick: styles.getPropertyValue('--chart-tick').trim() || '#64748b',
-      legend: styles.getPropertyValue('--chart-legend').trim() || '#334155',
-      tooltipBg: styles.getPropertyValue('--chart-tooltip-bg').trim() || '#0f172a',
-      tooltipText: styles.getPropertyValue('--chart-tooltip-text').trim() || '#f8fafc',
-      primary: styles.getPropertyValue('--brand-primary').trim() || '#0d9488',
-      warm: styles.getPropertyValue('--brand-warm').trim() || '#d97706',
+      grid: styles.getPropertyValue('--chart-grid').trim() || 'rgba(14, 15, 18, 0.07)',
+      tick: styles.getPropertyValue('--chart-tick').trim() || 'rgba(14, 15, 18, 0.65)',
+      legend: styles.getPropertyValue('--chart-legend').trim() || '#0E0F12',
+      tooltipBg: styles.getPropertyValue('--chart-tooltip-bg').trim() || '#0D1330',
+      tooltipText: styles.getPropertyValue('--chart-tooltip-text').trim() || '#F8F6F3',
+      primary: styles.getPropertyValue('--brand-sage').trim() || '#3D6B59',
+      warm: styles.getPropertyValue('--brand-warm').trim() || '#9E5238',
     };
   }
 
@@ -110,7 +110,6 @@
     try { savedPref = localStorage.getItem(THEME_KEY) || 'system'; } catch (_) {}
     applyTheme(savedPref, false);
 
-    // Quick toggle cycles light <-> dark
     document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const current = document.documentElement.getAttribute('data-bs-theme') || 'light';
@@ -118,7 +117,6 @@
       });
     });
 
-    // Explicit theme option buttons (light / dark / system)
     document.querySelectorAll('[data-theme-option]').forEach((opt) => {
       opt.addEventListener('click', () => {
         applyTheme(opt.getAttribute('data-theme-option'), true);

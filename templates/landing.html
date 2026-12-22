@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block title %}CareAI – Quiet Intelligence for Mental Wellbeing{% endblock %}
+
+{% block public_shell %}
+<!-- Section 1: Deep Navy (#0D1330) Cinematic Hero with 80px Bottom Radius -->
+<section class="care-hero-encore">
+  <picture>
+    <source media="(max-width: 768px)" srcset="{{ url_for('static', filename='img/hero-mountain-lake-md.webp') }}" type="image/webp">
+    <img src="{{ url_for('static', filename='img/hero-mountain-lake.webp') }}"
+         alt="Still alpine lake and evergreen mountains at dawn"
+         class="care-hero-encore-img"
+         loading="eager">
+  </picture>
+  <div class="care-hero-encore-scrim" aria-hidden="true"></div>
+
+  <!-- Top Navigation inside Hero (Not Sticky) -->
+  <header class="care-hero-nav">
+    <a class="care-brand" href="{{ url_for('index') }}" style="color: #F8F6F3;">
+      <span class="care-brand-dot" aria-hidden="true" style="background-color: #F5F2EE;"></span>
+      <span>CAREAI</span>
+    </a>
+
+    <nav class="care-hero-nav-links" aria-label="Public Navigation">
+      <a href="#features">Overview</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#privacy">Privacy</a>
+      <a href="{{ url_for('auth.login') }}">Login</a>
+    </nav>
+
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="care-glass-pill px-3" data-theme-toggle title="Toggle theme" aria-label="Toggle theme" style="padding: 0 14px;">
+        <i class="bi bi-sun-fill"></i>
+      </button>
+      <a href="{{ url_for('auth.register') }}" class="care-glass-pill">
+        <span>START</span>
+        <span class="care-glass-divider" aria-hidden="true"></span>
+        <span style="color: #F8F6F3D1;">FREE</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Centered Hero Editorial Copy -->
+  <div class="care-hero-encore-body">
+    <h1 class="care-hero-encore-title">
+      Quiet your mind. Find clarity.
+    </h1>
+    <p class="care-hero-encore-lede">
+      An academic mental wellbeing companion built for calm daily reflection. Structured check-ins, six-agent reasoning, and privacy-first records you control.
+    </p>
+    <div class="d-flex flex-wrap justify-content-center align-items-center gap-3" style="padding-top: 44px;">
+      <a href="{{ url_for('auth.register') }}" class="care-btn-paper">
+        <span>Get Started</span>
+        <svg width="17" height="10" viewBox="0 0 17 10" fill="none" aria-hidden="true">
+          <path d="M11.6 1 L15.8 5 L11.6 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M15.4 5 H0.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </a>
+      <a href="{{ url_for('auth.login') }}" class="care-btn-ghost-dark">
+        Sign In to Portal
+      </a>
+    </div>
+    <p class="small mb-0 mt-4" style="color: #F8F6F3A8;">
+      Academic AI-powered wellbeing support prototype &bull; Non-diagnostic &amp; not an emergency monitoring service
+    </p>
+  </div>
+</section>
+
+<!-- Section 2: Ink Black (#07070A) Feature Bento & Technical Spec Rows -->
+<section id="features" class="care-ink-section">
+  <div class="container-fluid px-0" style="max-width: 1240px;">
+    <h2 class="editorial-heading text-center mb-0" style="font-size: clamp(2.3rem, 4.8vw, 4.5rem); color: #F8F6F3;">
+      So everything else can wait.
+    </h2>
+
+    <div class="row g-4 align-items-stretch" style="padding-top: 48px;">
+      <!-- Left Bento Card (#202023) -->
+      <div class="col-lg-6">
+        <div class="care-bento-card">
+          <div>
+            <div class="editorial-heading" style="font-size: clamp(3.2rem, 6vw, 5.8rem); line-height: 1; color: #F8F6F3;">
+              6 Agents
+            </div>
+            <p class="mb-0" style="max-width: 430px; padding-top: 22px; font-size: 15px; font-weight: 300; line-height: 27px; color: #F8F6F3A8;">
+              Daily capacity check-ins, reflective journaling, and conversational support coordinated through a transparent multi-agent pipeline with deterministic safety triage.
+            </p>
+          </div>
+
+          <div style="padding-top: 52px;">
+            <dl class="care-spec-list">
+              <div class="care-spec-row">
+                <dt>Orchestration</dt>
+                <dd>LangGraph 6-Node Workflow</dd>
+              </div>
+              <div class="care-spec-row">
+                <dt>Knowledge Grounding</dt>
+                <dd>Hybrid BM25 + Semantic RAG</dd>
+              </div>
+              <div class="care-spec-row">
+                <dt>Safety Guardrail</dt>
+                <dd>Deterministic Crisis Override</dd>
+              </div>
+              <div class="care-spec-row">
+                <dt>Data Ownership</dt>
+                <dd>Opt-In Consents &amp; JSON Export</dd>
+              </div>
+            </dl>
+
+            <div style="padding-top: 28px;">
+              <a href="{{ url_for('auth.register') }}" class="care-btn-quiet">
+                <span>Explore CareAI</span>
+                <svg width="17" height="10" viewBox="0 0 17 10" fill="none" aria-hidden="true">
+                  <path d="M11.6 1 L15.8 5 L11.6 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M15.4 5 H0.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                </svg>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Bento Nature Image -->
+      <div class="col-lg-6">
+        <div class="care-bento-media">
+          <picture>
+            <source media="(max-width: 768px)" srcset="{{ url_for('static', filename='img/hero-forest-sunlight-md.webp') }}" type="image/webp">
+            <img src="{{ url_for('static', filename='img/hero-forest-sunlight.webp') }}"
+                 alt="Warm morning sunlight filtering through tall forest trees"
+                 loading="lazy">
+          </picture>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 3: Deep Navy (#0D1330) Architecture & Privacy Overview -->
+<section id="architecture" class="care-navy-section">
+  <div class="container-fluid px-0" style="max-width: 1240px;">
+    <div class="row align-items-end g-4 mb-5">
+      <div class="col-lg-7">
+        <div class="small text-uppercase mb-2" style="letter-spacing: 0.12em; color: #9BB8A2;">Transparent Architecture</div>
+        <h2 class="editorial-heading mb-0" style="font-size: clamp(2.1rem, 4vw, 3.6rem); color: #F8F6F3;">
+          Built for clarity, not opacity.
+        </h2>
+      </div>
+      <div class="col-lg-5">
+        <p class="mb-0" style="color: #F8F6F3A8; font-weight: 300; line-height: 26px;">
+          Every AI observation is labeled separately from your self-reported entries, with inspectable execution traces and clear fallback status.
+        </p>
+      </div>
+    </div>
+
+    <div id="privacy" class="row g-4">
+      <div class="col-md-6 col-lg-3">
+        <div class="care-bento-card" style="padding: 28px; border-radius: 24px;">
+          <div>
+            <div class="small mb-2" style="letter-spacing: 0.1em; color: #9BB8A2;">01 &bull; CHECK-IN</div>
+            <h3 class="h5 mb-2" style="color: #F8F6F3;">Capacity &amp; Breathing</h3>
+            <p class="small mb-0" style="color: #F8F6F3A8; line-height: 1.65;">Log mood, anxiety, stress, sleep, and isolation alongside a calm 4-7-8 breathing visualizer.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="care-bento-card" style="padding: 28px; border-radius: 24px;">
+          <div>
+            <div class="small mb-2" style="letter-spacing: 0.1em; color: #9BB8A2;">02 &bull; COMPANION</div>
+            <h3 class="h5 mb-2" style="color: #F8F6F3;">Text &amp; Voice Support</h3>
+            <p class="small mb-0" style="color: #F8F6F3A8; line-height: 1.65;">Inspectable agent activity, RAG source attribution, and multilingual voice controls.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="care-bento-card" style="padding: 28px; border-radius: 24px;">
+          <div>
+            <div class="small mb-2" style="letter-spacing: 0.1em; color: #9BB8A2;">03 &bull; INTELLIGENCE</div>
+            <h3 class="h5 mb-2" style="color: #F8F6F3;">Explainable Trends</h3>
+            <p class="small mb-0" style="color: #F8F6F3A8; line-height: 1.65;">Review baseline trajectories, adaptive daily/weekly plans, and confirmable themes.</p>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="care-bento-card" style="padding: 28px; border-radius: 24px;">
+          <div>
+            <div class="small mb-2" style="letter-spacing: 0.1em; color: #9BB8A2;">04 &bull; PRIVACY</div>
+            <h3 class="h5 mb-2" style="color: #F8F6F3;">Granular Consent</h3>
+            <p class="small mb-0" style="color: #F8F6F3A8; line-height: 1.65;">Per-user isolation, opt-in counselor sharing, encrypted JSON export, and selective deletion.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 4: Luminous Closing CTA (#05070F base + bright dawn sky -> dark #0E0F12 ink) -->
+<section class="care-closing-cta">
+  <picture>
+    <source media="(max-width: 768px)" srcset="{{ url_for('static', filename='img/closing-dawn-sky-md.webp') }}" type="image/webp">
+    <img src="{{ url_for('static', filename='img/closing-dawn-sky.webp') }}"
+         alt="Luminous pale morning mist over quiet mountain ridges"
+         class="care-closing-cta-img"
+         loading="lazy">
+  </picture>
+
+  <div class="care-closing-cta-body">
+    <h2 class="editorial-heading mb-0" style="font-size: clamp(2.6rem, 5vw, 4.5rem); color: #0E0F12;">
+      Begin quietly.
+    </h2>
+    <p class="mb-0" style="max-width: 530px; margin: 24px auto 0; font-size: 15px; font-weight: 300; line-height: 27px; color: #0E0F12B8;">
+      Create a private account or sign in with the demo workspace to explore CareAI 2.0. This platform is an academic wellbeing support prototype and does not replace professional medical care.
+    </p>
+    <div class="d-flex flex-wrap justify-content-center gap-3" style="padding-top: 28px;">
+      <a href="{{ url_for('auth.register') }}" class="care-btn-paper" style="background-color: #0D1330; color: #F8F6F3 !important;">
+        <span>Create Account</span>
+        <svg width="17" height="10" viewBox="0 0 17 10" fill="none" aria-hidden="true">
+          <path d="M11.6 1 L15.8 5 L11.6 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M15.4 5 H0.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </a>
+      <a href="{{ url_for('auth.login') }}" class="care-btn-secondary px-4" style="border-color: rgba(14, 15, 18, 0.35); color: #0E0F12 !important; background: rgba(248, 246, 243, 0.55);">
+        Sign In
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- Clean Editorial Footer -->
+<footer class="care-footer" style="background-color: #07070A; color: #F8F6F3; border-top: 1px solid #F8F6F31A;">
+  <div class="container-fluid px-3" style="max-width: 1240px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+      <a class="care-brand" href="{{ url_for('index') }}" style="color: #F8F6F3; font-size: 19px;">
+        <span class="care-brand-dot" aria-hidden="true"></span>
+        <span>CAREAI</span>
+      </a>
+      <div class="d-flex flex-wrap gap-4 small" style="color: #F8F6F385;">
+        <a href="#features" class="text-decoration-none" style="color: #F8F6F3A8;">Overview</a>
+        <a href="#architecture" class="text-decoration-none" style="color: #F8F6F3A8;">Architecture</a>
+        <a href="{{ url_for('auth.login') }}" class="text-decoration-none" style="color: #F8F6F3A8;">Login</a>
+        <a href="/health" class="text-decoration-none" style="color: #F8F6F3A8;">System Health</a>
+      </div>
+    </div>
+    <div class="care-crisis-strip" style="background: rgba(240, 123, 123, 0.12); border-color: rgba(240, 123, 123, 0.32); color: #F8F6F3;">
+      <strong style="color: #F07B7B;"><i class="bi bi-shield-exclamation me-1"></i>Immediate Crisis Support:</strong>
+      <strong>988</strong> (USA &amp; Canada) &bull; <strong>14416</strong> / <strong>1800-599-0019</strong> (Tele-MANAS, India) &bull; <strong>111</strong> (UK). CareAI is an academic AI-powered wellbeing support prototype, not a clinical diagnostic or emergency monitoring system.
+    </div>
+  </div>
+</footer>
+{% endblock %}

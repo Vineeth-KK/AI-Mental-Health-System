@@ -12,7 +12,7 @@
           <div class="pill-badge pill-badge-blue mb-2">
             <i class="bi bi-speedometer2"></i> Admin-Only Telemetry &amp; Synthetic Evaluation
           </div>
-          <h1 class="h4 fw-bold mb-1">AI Evaluation &amp; Reliability Centre</h1>
+          <h1 class="editorial-heading mb-1" style="font-size: 1.85rem;">AI Evaluation &amp; Reliability Centre</h1>
           <p class="text-muted small mb-0">
             Live runtime measurements from <code>AgentTrace</code>, <code>LlmMetric</code>, and <code>RetrievalMetric</code> alongside manually triggered synthetic RAG &amp; safety benchmarks. No private user conversations are exposed.
           </p>
@@ -24,7 +24,7 @@
             <option value="30d" {% if window == '30d' %}selected{% endif %}>Last 30 Days</option>
             <option value="all" {% if window == 'all' %}selected{% endif %}>All Time</option>
           </select>
-          <button type="button" id="runEvalBtn" class="care-btn-primary btn-sm" style="min-height: 36px;">
+          <button type="button" id="runEvalBtn" class="care-btn-terracotta btn-sm" style="min-height: 36px;">
             <i class="bi bi-play-circle"></i>
             <span>Run Synthetic Eval</span>
           </button>
@@ -172,6 +172,7 @@
                 <td class="text-muted">
                   {% if er.metrics.rag %}RAG Hybrid Recall@3: {{ er.metrics.rag.methods.hybrid_reranked.recall_at_k }} | MRR: {{ er.metrics.rag.methods.hybrid_reranked.mrr }}{% endif %}
                   {% if er.metrics.safety %} &bull; Safety: {{ er.metrics.safety.passed_cases }}/{{ er.metrics.safety.total_cases }}{% endif %}
+                  {% if er.metrics.domain_guardrails %} &bull; Domain Acc: {{ (er.metrics.domain_guardrails.domain_classification_accuracy * 100)|round(1) }}% | OOD: {{ (er.metrics.domain_guardrails.out_of_domain_detection_rate * 100)|round(1) }}% | FRR: {{ (er.metrics.domain_guardrails.false_rejection_rate * 100)|round(1) }}% | Latency: {{ er.metrics.domain_guardrails.guardrail_response_latency_ms }} ms{% endif %}
                 </td>
               </tr>
               {% endfor %}
@@ -232,8 +233,8 @@ document.getElementById("runEvalBtn").addEventListener("click", function () {
       datasets: [{
         label: "Avg Duration (ms)",
         data: {{ telemetry.agents | map(attribute='avg_duration_ms') | list | tojson }},
-        backgroundColor: "rgba(13, 148, 136, 0.6)",
-        borderColor: "#0d9488",
+        backgroundColor: "rgba(61, 107, 89, 0.72)",
+        borderColor: "#3D6B59",
         borderWidth: 1,
         borderRadius: 6
       }]

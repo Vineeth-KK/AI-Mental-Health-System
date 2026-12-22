@@ -13,7 +13,7 @@
             <i class="bi bi-arrow-left"></i> Return to Triage
           </a>
           <div>
-            <h1 class="h4 fw-bold mb-0">Patient File: <span style="color: var(--brand-primary);">{{ patient.username }}</span> <span class="text-muted fw-normal fs-6">(ID #{{ patient.id }})</span></h1>
+            <h1 class="editorial-heading mb-0" style="font-size: 1.65rem;">Patient File: <span style="color: var(--brand-primary);">{{ patient.username }}</span> <span class="text-muted fw-normal fs-6">(ID #{{ patient.id }})</span></h1>
             <span class="text-muted small">Registered: {{ patient.registered_on.strftime('%B %d, %Y') if patient.registered_on else '' }} &bull; Role: {{ patient.role }}</span>
           </div>
         </div>
