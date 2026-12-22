@@ -24,7 +24,10 @@ def counselor_required(f):
     """Decorator ensuring only authenticated users with counselor or admin privileges can access clinical routes."""
     @wraps(f)
     def decorated_function(*args, **kwargs):
+        is_api = request.path.startswith("/api/") or request.is_json
         if not current_user.is_authenticated:
+            if is_api:
+                return jsonify({"error": "Authentication required."}), 401
             return redirect(url_for("auth.login", next=request.url))
         is_auth = (
             getattr(current_user, "is_counselor", lambda: False)() or
@@ -32,6 +35,8 @@ def counselor_required(f):
             getattr(current_user, "role", "user") in ["counselor", "admin"]
         )
         if not is_auth:
+            if is_api:
+                return jsonify({"error": "Forbidden: counselor authorization privileges required."}), 403
             flash("Access denied: You do not have human counselor authorization privileges.", "danger")
             return redirect(url_for("dashboard.dashboard"))
         return f(*args, **kwargs)
@@ -130,7 +135,7 @@ def update_alert_status(alert_id):
     }), 200
 
 
-@counselor_bp.route("/api/counselor/case-summary/generate/<int:user_id>", methods=["GET", "POST"])
+@counselor_bp.route("/api/counselor/case-summary/generate/<int:user_id>", methods=["POST"])
 @login_required
 @counselor_required
 def api_generate_case_summary(user_id):
@@ -193,7 +198,7 @@ def api_get_case_summary(summary_id):
     return jsonify(record.to_dict()), 200
 
 
-@counselor_bp.route("/api/counselor/narrative/<int:user_id>", methods=["GET", "POST"])
+@counselor_bp.route("/api/counselor/narrative/<int:user_id>", methods=["POST"])
 @login_required
 @counselor_required
 def api_get_narrative_synthesis(user_id):

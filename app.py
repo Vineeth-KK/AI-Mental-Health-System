@@ -15,6 +15,24 @@ def create_app(config_class=Config):
     app = Flask(__name__, static_folder="static", template_folder="templates")
     app.config.from_object(config_class)
 
+    # Enforce strong secret key in production (never allow dev fallback literals)
+    is_prod_mode = (
+        app.config.get("APP_ENV") == "production"
+        or bool(app.config.get("is_cloud_env"))
+        or bool(os.getenv("RENDER"))
+    )
+    insecure_keys = {
+        "",
+        "careai-mental-health-system-stable-key-2026",
+        "production-secure-key-careai",
+        "dev-secret-key-change-in-production",
+    }
+    if is_prod_mode and not app.config.get("TESTING"):
+        if str(app.config.get("SECRET_KEY") or "").strip() in insecure_keys:
+            raise RuntimeError(
+                "Production startup blocked: FLASK_SECRET_KEY (or SECRET_KEY) must be set to a strong unique secret."
+            )
+
     # Initialize extensions
     db.init_app(app)
     login_manager.init_app(app)

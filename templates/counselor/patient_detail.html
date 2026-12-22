@@ -328,7 +328,13 @@ document.getElementById("btnGenNarrative").addEventListener("click", function() 
   btn.disabled = true;
   document.getElementById("narrativeLoading").classList.remove("d-none");
 
-  fetch(`/api/counselor/narrative/${PATIENT_ID}`)
+  fetch(`/api/counselor/narrative/${PATIENT_ID}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": getCsrfToken()
+    }
+  })
     .then(r => r.json())
     .then(data => {
       btn.disabled = false;

@@ -6,6 +6,7 @@ Integrates directly with local Ollama LLM (llama3.2) on RTX 3070 Ti with a struc
 backed by an intelligent, context-aware local fallback engine.
 """
 
+import os
 import re
 import json
 import logging

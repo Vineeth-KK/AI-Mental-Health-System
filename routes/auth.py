@@ -1,8 +1,9 @@
 # routes/auth.py
 """Authentication routes: registration, login, logout with reliable persistence."""
 
+import os
 import logging
-from flask import Blueprint, render_template, redirect, url_for, flash, request
+from flask import Blueprint, render_template, redirect, url_for, flash, request, current_app
 from flask_login import login_user, logout_user, login_required, current_user
 from extensions import db, login_manager
 from models.user import User
@@ -95,8 +96,13 @@ def login():
         try:
             user = User.query.filter(db.func.lower(User.email) == clean_email).first()
             
-            # Fallback auto-seed only for demo accounts if DB is empty
-            if not user and clean_email in ["demo@example.com", "counselor@careai.com", "admin@careai.com"]:
+            # Fallback auto-seed only for demo accounts in local dev (never in production)
+            is_prod = (
+                current_app.config.get("APP_ENV") == "production"
+                or bool(current_app.config.get("is_cloud_env"))
+                or bool(os.getenv("RENDER"))
+            )
+            if (not is_prod) and (not user) and clean_email in ["demo@example.com", "counselor@careai.com", "admin@careai.com"]:
                 try:
                     from seed_users import seed_default_accounts
                     seed_default_accounts()

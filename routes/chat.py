@@ -87,32 +87,21 @@ def chat():
 
     user_msg = str(data["message"]).strip()
 
-    # 1. Retrieve persistent conversation history for context-aware multi-turn continuity
-    client_history = data.get("history", [])
+    # 1. Load authenticated, server-side conversation history (never trust client-supplied history)
     formatted_messages = []
-
-    # If client passed active session history, prioritize it
-    if isinstance(client_history, list) and client_history:
-        for h in client_history[-10:]:
-            if isinstance(h, dict) and h.get("content"):
-                role = h.get("role", "user")
-                if role in ("user", "assistant"):
-                    formatted_messages.append({"role": role, "content": str(h["content"]).strip()})
-    else:
-        # Otherwise, load recent persistent conversation history from the database
-        try:
-            recent_db_msgs = (
-                ChatMessage.query.filter_by(user_id=current_user.id)
-                .order_by(ChatMessage.timestamp.desc())
-                .limit(10)
-                .all()
-            )
-            recent_db_msgs.reverse()
-            for msg in recent_db_msgs:
-                if msg.role in ("user", "assistant") and msg.content:
-                    formatted_messages.append({"role": msg.role, "content": msg.content})
-        except Exception as e:
-            logger.warning(f"Could not load past DB messages for context: {e}")
+    try:
+        recent_db_msgs = (
+            ChatMessage.query.filter_by(user_id=current_user.id)
+            .order_by(ChatMessage.timestamp.desc())
+            .limit(10)
+            .all()
+        )
+        recent_db_msgs.reverse()
+        for msg in recent_db_msgs:
+            if msg.role in ("user", "assistant") and msg.content:
+                formatted_messages.append({"role": msg.role, "content": msg.content})
+    except Exception as e:
+        logger.warning(f"Could not load past DB messages for context: {e}")
 
     # Append the new user message to the conversational context
     formatted_messages.append({"role": "user", "content": user_msg})

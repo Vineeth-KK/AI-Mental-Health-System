@@ -59,7 +59,7 @@
                 {% else %}
                 <div class="fw-bold mb-1" style="color: var(--accent-warm);">CareAI Companion</div>
                 {% endif %}
-                {{ msg.content | replace('\n', '<br>') | safe }}
+                {{ msg.content | e | replace('\n', '<br>' | safe) | safe }}
               </div>
             </div>
             {% endif %}
@@ -194,6 +194,16 @@ const chatInput = document.getElementById("chatInput");
 const sendBtn = document.getElementById("sendBtn");
 const typingIndicator = document.getElementById("typingIndicator");
 
+function escapeHtml(str) {
+  if (str === null || str === undefined) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function appendMessage(role, text, isSafetyOverride = false, isNotice = false) {
   const row = document.createElement("div");
   
@@ -201,7 +211,7 @@ function appendMessage(role, text, isSafetyOverride = false, isNotice = false) {
     row.className = "chat-row chat-user-row d-flex justify-content-end";
     const bubble = document.createElement("div");
     bubble.className = "chat-bubble chat-user";
-    bubble.innerHTML = text;
+    bubble.textContent = text;
     row.appendChild(bubble);
   } else {
     row.className = "chat-row chat-ai-row d-flex gap-3 align-items-start";
@@ -216,13 +226,14 @@ function appendMessage(role, text, isSafetyOverride = false, isNotice = false) {
 
     const bubble = document.createElement("div");
     bubble.className = "chat-bubble " + (isSafetyOverride ? "chat-safety-override" : "chat-ai");
+    const safeHtml = escapeHtml(text).replace(/\n/g, "<br>");
     
     if (isSafetyOverride) {
-      bubble.innerHTML = `<div class="d-flex align-items-center gap-2 mb-1 text-danger fw-bold"><i class="bi bi-shield-exclamation"></i> Crisis Safety Support Notice</div>` + text.replace(/\n/g, "<br>");
+      bubble.innerHTML = `<div class="d-flex align-items-center gap-2 mb-1 text-danger fw-bold"><i class="bi bi-shield-exclamation"></i> Crisis Safety Support Notice</div>` + safeHtml;
     } else if (isNotice) {
-      bubble.innerHTML = `<div class="d-flex align-items-center justify-content-between mb-1"><span class="fw-bold" style="color: var(--accent-warm);">CareAI Companion</span><span class="badge bg-warning bg-opacity-25 text-warning rounded-pill px-2 py-0 small"><i class="bi bi-info-circle me-1"></i>Service Notice</span></div>` + text.replace(/\n/g, "<br>");
+      bubble.innerHTML = `<div class="d-flex align-items-center justify-content-between mb-1"><span class="fw-bold" style="color: var(--accent-warm);">CareAI Companion</span><span class="badge bg-warning bg-opacity-25 text-warning rounded-pill px-2 py-0 small"><i class="bi bi-info-circle me-1"></i>Service Notice</span></div>` + safeHtml;
     } else {
-      bubble.innerHTML = `<div class="fw-bold mb-1" style="color: var(--accent-warm);">CareAI Companion</div>` + text.replace(/\n/g, "<br>");
+      bubble.innerHTML = `<div class="fw-bold mb-1" style="color: var(--accent-warm);">CareAI Companion</div>` + safeHtml;
     }
     row.appendChild(bubble);
   }

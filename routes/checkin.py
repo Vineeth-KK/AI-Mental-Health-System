@@ -40,6 +40,16 @@ def create_checkin():
     except (ValueError, TypeError):
         return jsonify({"error": "Invalid metric values. Must be integers between 1 and 10."}), 400
 
+    for name, val in [
+        ("mood", mood),
+        ("anxiety", anxiety),
+        ("stress", stress),
+        ("sleep_quality", sleep_quality),
+        ("isolation_score", isolation_score),
+    ]:
+        if val < 1 or val > 10:
+            return jsonify({"error": f"Invalid {name} value ({val}). Must be an integer between 1 and 10."}), 400
+
     # Calculate deterministic distress score
     score, level, breakdown = calculate_distress_score(mood, anxiety, stress, isolation_score, sleep_quality)
 
