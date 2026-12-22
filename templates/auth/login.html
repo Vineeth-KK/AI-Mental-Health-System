@@ -2,57 +2,52 @@
 {% block title %}Sign In – CareAI Wellbeing Platform{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center align-items-center my-3 my-md-4">
-  <div class="col-xl-10 col-lg-11">
-    <div class="care-card overflow-hidden p-0">
+<div class="row justify-content-center align-items-center my-2 my-md-4">
+  <div class="col-xl-11">
+    <div class="care-card care-auth-split p-0 shadow-sm">
       <div class="row g-0">
-        <!-- Left Panel: Calm Product Overview -->
-        <div class="col-lg-6 d-none d-lg-flex flex-column justify-content-between p-5 border-end" style="background-color: var(--bg-subtle); border-color: var(--border-subtle) !important;">
-          <div>
-            <div class="pill-badge pill-badge-emerald mb-3">
-              <i class="bi bi-shield-check"></i> Private &amp; Non-Diagnostic Wellbeing Support
-            </div>
-            <h1 class="mb-3" style="font-size: 2rem; line-height: 1.2;">
-              Understand your capacity.<br>Nurture daily calm.
-            </h1>
-            <p class="text-muted mb-4" style="line-height: 1.65;">
-              CareAI combines longitudinal wellbeing check-ins, reflective journaling, and transparent AI support to help you track emotional patterns in a confidential space.
-            </p>
-          </div>
+        <!-- Left Panel: Calm Nature Photography Split Pane -->
+        <div class="col-lg-6 d-none d-lg-block">
+          <div class="care-auth-photo-pane">
+            <picture>
+              <source media="(max-width: 992px)" srcset="{{ url_for('static', filename='img/hero-mountain-lake-md.webp') }}" type="image/webp">
+              <img src="{{ url_for('static', filename='img/hero-mountain-lake.webp') }}"
+                   alt="Calm alpine lake and evergreen trees at morning twilight"
+                   loading="eager">
+            </picture>
+            <div class="care-auth-photo-overlay">
+              <div>
+                <span class="pill-badge" style="background: rgba(255,253,248,0.16); color: #F5F3EB; border-color: rgba(255,253,248,0.3);">
+                  <i class="bi bi-shield-check"></i> Private &amp; Non-Diagnostic
+                </span>
+              </div>
 
-          <div class="d-flex flex-column gap-3 my-3">
-            <div class="d-flex align-items-start gap-3 p-3 rounded-3" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
-              <i class="bi bi-activity fs-5 mt-1" style="color: var(--brand-primary);"></i>
               <div>
-                <div class="fw-semibold small" style="color: var(--text-primary);">Longitudinal Wellbeing Tracking</div>
-                <div class="text-muted small">Monitor mood, sleep, stress, and personal baselines over time.</div>
+                <h1 class="editorial-heading mb-3" style="font-size: 2.35rem; color: #FFFDF8;">
+                  Return to a calmer,<br><em>clearer baseline.</em>
+                </h1>
+                <p class="mb-4" style="color: #DCE5DF; line-height: 1.65; font-size: 0.98rem;">
+                  Track daily capacity, reflect privately, and explore explainable AI insights with deterministic safety protection.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                  <span class="pill-badge" style="background: rgba(16,27,26,0.55); color: #F5F3EB; border-color: rgba(255,253,248,0.22);"><i class="bi bi-activity"></i> Daily Check-ins</span>
+                  <span class="pill-badge" style="background: rgba(16,27,26,0.55); color: #F5F3EB; border-color: rgba(255,253,248,0.22);"><i class="bi bi-chat-heart"></i> AI Companion</span>
+                  <span class="pill-badge" style="background: rgba(16,27,26,0.55); color: #F5F3EB; border-color: rgba(255,253,248,0.22);"><i class="bi bi-lock"></i> Opt-In Privacy</span>
+                </div>
               </div>
-            </div>
-            <div class="d-flex align-items-start gap-3 p-3 rounded-3" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
-              <i class="bi bi-chat-heart fs-5 mt-1" style="color: var(--brand-primary);"></i>
-              <div>
-                <div class="fw-semibold small" style="color: var(--text-primary);">Transparent AI Companion</div>
-                <div class="text-muted small">Inspectable agent activity, grounded guidance, and deterministic safety triage.</div>
-              </div>
-            </div>
-            <div class="d-flex align-items-start gap-3 p-3 rounded-3" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
-              <i class="bi bi-lock fs-5 mt-1" style="color: var(--brand-primary);"></i>
-              <div>
-                <div class="fw-semibold small" style="color: var(--text-primary);">Granular Data &amp; Consent Controls</div>
-                <div class="text-muted small">You control AI memory, retention windows, counselor access, and exports.</div>
-              </div>
-            </div>
-          </div>
 
-          <div class="text-muted small">
-            Not a medical device or clinical diagnostic service.
+              <div class="small" style="color: #CBD7CE;">
+                Academic wellbeing support prototype &bull; Not a medical diagnostic device.
+              </div>
+            </div>
           </div>
         </div>
 
         <!-- Right Panel: Sign-In Form -->
-        <div class="col-lg-6 p-4 p-md-5 d-flex flex-column justify-content-center">
+        <div class="col-lg-6 p-4 p-md-5 d-flex flex-column justify-content-center" style="background-color: var(--bg-surface);">
           <div class="mb-4">
-            <h2 class="h4 fw-bold mb-1">Welcome back</h2>
+            <div class="text-uppercase small fw-bold mb-1" style="letter-spacing: 0.08em; color: var(--brand-warm);">Member Access</div>
+            <h2 class="editorial-heading mb-1" style="font-size: 2rem;">Welcome back</h2>
             <p class="text-muted small mb-0">Sign in to your CareAI wellbeing workspace</p>
           </div>
 
@@ -94,7 +89,7 @@
           <div class="p-3 my-4 rounded-3" style="background-color: var(--brand-warm-soft); border: 1px dashed var(--brand-warm-border);">
             <div class="d-flex justify-content-between align-items-center mb-1">
               <span class="small fw-semibold" style="color: var(--text-primary);"><i class="bi bi-key me-1" style="color: var(--brand-warm);"></i>Quick Demo Access</span>
-              <button type="button" id="fillDemoBtn" class="btn btn-sm py-0 px-2 rounded-pill fw-semibold" style="background-color: var(--bg-surface); color: var(--brand-warm); border: 1px solid var(--brand-warm-border); font-size: 0.78rem;">
+              <button type="button" id="fillDemoBtn" class="btn btn-sm py-0 px-3 rounded-pill fw-semibold" style="background-color: var(--bg-surface); color: var(--brand-warm); border: 1px solid var(--brand-warm-border); font-size: 0.78rem;">
                 1-Click Fill
               </button>
             </div>

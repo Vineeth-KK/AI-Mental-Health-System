@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>{% block title %}CareAI – Mental Wellbeing & Capacity Platform{% endblock %}</title>
+  <title>{% block title %}CareAI – Restorative Mental Wellbeing Platform{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo.svg') }}">
   <!-- Zero-flash theme initialization -->
   <script>
@@ -19,10 +19,10 @@
       } catch (e) {}
     })();
   </script>
-  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <!-- Google Fonts: DM Serif Display (Editorial) + Inter & Manrope (UI/Data) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600;700&family=Manrope:wght@500;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
@@ -154,7 +154,7 @@
   </aside>
 
   <!-- Mobile Navigation Drawer -->
-  <div class="offcanvas offcanvas-start" tabindex="-1" id="careMobileDrawer" aria-labelledby="careMobileDrawerLabel" style="width: 280px; background-color: var(--bg-sidebar);">
+  <div class="offcanvas offcanvas-start" tabindex="-1" id="careMobileDrawer" aria-labelledby="careMobileDrawerLabel" style="width: 284px; background-color: var(--bg-sidebar);">
     <div class="offcanvas-header border-bottom" style="border-color: var(--border-subtle) !important;">
       <a class="care-brand" id="careMobileDrawerLabel" href="{{ url_for('dashboard.dashboard') }}">
         <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="CareAI Logo" width="30" height="30" class="rounded-circle">
@@ -181,7 +181,7 @@
           <i class="bi bi-list fs-5"></i>
         </button>
         <div class="text-truncate">
-          <span class="fw-semibold" style="color: var(--text-primary); font-size: 0.98rem;">
+          <span class="fw-semibold" style="color: var(--text-primary); font-size: 0.96rem;">
             {% block page_heading %}CareAI Wellbeing Platform{% endblock %}
           </span>
         </div>
@@ -189,7 +189,7 @@
 
       <div class="d-flex align-items-center gap-2">
         <div class="dropdown">
-          <button class="care-icon-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Theme settings" style="width: auto; padding: 0 0.65rem; gap: 0.4rem;">
+          <button class="care-icon-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Theme settings" style="width: auto; padding: 0 0.7rem; gap: 0.4rem;">
             <i class="bi bi-sun-fill" id="topbarThemeIcon"></i>
             <span class="d-none d-sm-inline small fw-medium" data-theme-label>Theme</span>
           </button>
@@ -199,10 +199,10 @@
             <li><button class="dropdown-item d-flex align-items-center gap-2" type="button" data-theme-option="system"><i class="bi bi-circle-half"></i> System</button></li>
           </ul>
         </div>
-        <button type="button" class="care-icon-btn d-none d-md-inline-flex" data-theme-toggle title="Quick toggle light/dark">
+        <button type="button" class="care-icon-btn d-none d-md-inline-flex" data-theme-toggle title="Quick toggle light/dark" aria-label="Toggle Light/Dark theme">
           <i class="bi bi-sun-fill"></i>
         </button>
-        <a class="btn btn-sm btn-outline-danger rounded-pill px-3 d-none d-sm-inline-flex align-items-center gap-1" href="{{ url_for('auth.logout') }}">
+        <a class="care-btn-secondary d-none d-sm-inline-flex" href="{{ url_for('auth.logout') }}" style="min-height: 36px; padding: 0.35rem 0.95rem; font-size: 0.84rem;">
           <i class="bi bi-box-arrow-right"></i> <span>Sign Out</span>
         </a>
       </div>
@@ -226,15 +226,15 @@
     </main>
 
     <footer class="care-footer">
-      <div class="container-fluid px-0" style="max-width: 1400px;">
+      <div class="container-fluid px-0" style="max-width: 1380px;">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
           <div class="d-flex align-items-center gap-2">
             <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="CareAI" width="24" height="24">
             <span class="fw-bold small" style="color: var(--text-primary);">CareAI Wellbeing Platform</span>
-            <span class="pill-badge">Non-Diagnostic Support</span>
+            <span class="pill-badge">Academic Prototype &bull; Non-Diagnostic</span>
           </div>
           <div class="text-muted small">
-            Client-isolated records &bull; Deterministic safety triage &bull; Grounded educational guidance
+            Client-isolated records &bull; Deterministic safety triage &bull; Grounded guidance
           </div>
         </div>
         <div class="care-crisis-strip">
@@ -250,22 +250,40 @@
 {% else %}
 <!-- Public / Unauthenticated Layout -->
 <nav class="navbar navbar-expand-md care-public-nav sticky-top py-2">
-  <div class="container-fluid px-4" style="max-width: 1200px;">
-    <a class="care-brand" href="{{ url_for('auth.login') }}">
+  <div class="container-fluid px-3 px-md-4" style="max-width: 1240px;">
+    <a class="care-brand" href="{{ url_for('index') }}">
       <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="CareAI Logo" width="32" height="32" class="rounded-circle">
       <span>Care<span class="care-brand-accent">AI</span></span>
     </a>
+
+    <div class="d-none d-md-flex align-items-center gap-1">
+      <a class="care-public-nav-link" href="{{ url_for('index') }}#how-it-works">How it works</a>
+      <a class="care-public-nav-link" href="{{ url_for('index') }}#ai-architecture">AI &amp; Safety</a>
+      <a class="care-public-nav-link" href="{{ url_for('index') }}#privacy-trust">Privacy</a>
+    </div>
+
     <div class="d-flex align-items-center gap-2">
-      <button type="button" class="care-icon-btn" data-theme-toggle title="Toggle Light/Dark theme" aria-label="Toggle theme">
+      <div class="dropdown">
+        <button class="care-icon-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Theme preference" style="width: auto; padding: 0 0.65rem; gap: 0.35rem;">
+          <i class="bi bi-sun-fill"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+          <li><button class="dropdown-item d-flex align-items-center gap-2" type="button" data-theme-option="light"><i class="bi bi-sun"></i> Light</button></li>
+          <li><button class="dropdown-item d-flex align-items-center gap-2" type="button" data-theme-option="dark"><i class="bi bi-moon-stars"></i> Dark</button></li>
+          <li><button class="dropdown-item d-flex align-items-center gap-2" type="button" data-theme-option="system"><i class="bi bi-circle-half"></i> System</button></li>
+        </ul>
+      </div>
+      <button type="button" class="care-icon-btn d-none" data-theme-toggle aria-label="Quick toggle theme">
         <i class="bi bi-sun-fill"></i>
       </button>
-      <a class="care-btn-secondary btn-sm px-3" href="{{ url_for('auth.login') }}" style="min-height: 36px; padding: 0.35rem 0.9rem;">Sign In</a>
-      <a class="care-btn-primary btn-sm px-3" href="{{ url_for('auth.register') }}" style="min-height: 36px; padding: 0.35rem 0.9rem;">Get Started</a>
+      <a class="care-btn-secondary px-3" href="{{ url_for('auth.login') }}" style="min-height: 38px; padding: 0.38rem 0.95rem; font-size: 0.88rem;">Login</a>
+      <a class="care-btn-primary px-3" href="{{ url_for('auth.register') }}" style="min-height: 38px; padding: 0.38rem 1rem; font-size: 0.88rem;">Get Started</a>
     </div>
   </div>
 </nav>
 
-<main class="container-fluid px-3 px-md-4 py-4 flex-grow-1" style="max-width: 1200px;">
+{% block public_shell %}
+<main class="container-fluid px-3 px-md-4 py-4 flex-grow-1" style="max-width: 1240px;">
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
       <div class="row justify-content-center mb-3">
@@ -285,13 +303,14 @@
 </main>
 
 <footer class="care-footer">
-  <div class="container-fluid px-3" style="max-width: 1200px;">
+  <div class="container-fluid px-3" style="max-width: 1240px;">
     <div class="care-crisis-strip text-center">
       <strong class="text-danger"><i class="bi bi-shield-exclamation me-1"></i>Immediate Crisis Support:</strong>
-      <strong>988</strong> (USA &amp; Canada) &bull; <strong>14416</strong> / <strong>1800-599-0019</strong> (Tele-MANAS, India) &bull; <strong>111</strong> (UK). CareAI is a non-diagnostic wellbeing support tool.
+      <strong>988</strong> (USA &amp; Canada) &bull; <strong>14416</strong> / <strong>1800-599-0019</strong> (Tele-MANAS, India) &bull; <strong>111</strong> (UK). CareAI is an academic AI-powered wellbeing support prototype, not a clinical diagnostic or emergency monitoring system.
     </div>
   </div>
 </footer>
+{% endblock %}
 {% endif %}
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

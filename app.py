@@ -3,7 +3,7 @@
 
 import os
 import logging
-from flask import Flask, redirect, url_for, jsonify
+from flask import Flask, redirect, url_for, jsonify, render_template
 from flask_login import current_user
 from sqlalchemy import text
 from config import Config
@@ -44,12 +44,12 @@ def create_app(config_class=Config):
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1, x_prefix=1)
         logger.info("ProxyFix middleware enabled for cloud reverse proxy.")
 
-    # Root route redirect
+    # Public entry landing page or authenticated workspace redirect
     @app.route("/")
     def index():
         if current_user.is_authenticated:
             return redirect(url_for("dashboard.dashboard"))
-        return redirect(url_for("auth.login"))
+        return render_template("landing.html")
 
     # Production health-check endpoint with live database connection diagnostic
     @app.route("/health", methods=["GET"])

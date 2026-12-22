@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+{% block title %}CareAI – Restorative Intelligence for Everyday Mental Wellbeing{% endblock %}
+
+{% block public_shell %}
+<!-- 1. Hero Section: Sunlit Forest Photography + Calm Fade + Serif Editorial Headline -->
+<section class="care-hero-full">
+  <picture>
+    <source media="(max-width: 768px)" srcset="{{ url_for('static', filename='img/hero-forest-sunlight-md.webp') }}" type="image/webp">
+    <img src="{{ url_for('static', filename='img/hero-forest-sunlight.webp') }}"
+         alt="Morning sunlight filtering through tall misty forest trees"
+         class="care-hero-img"
+         loading="eager">
+  </picture>
+  <div class="care-hero-scrim" aria-hidden="true"></div>
+  <div class="care-hero-bottom-fade" aria-hidden="true"></div>
+
+  <div class="container-fluid px-3 px-md-4 care-hero-content" style="max-width: 1200px;">
+    <div class="row">
+      <div class="col-lg-8 col-xl-7">
+        <div class="pill-badge mb-4" style="background: rgba(255, 253, 248, 0.14); color: #F5F3EB; border-color: rgba(255, 253, 248, 0.28);">
+          <i class="bi bi-tree"></i> Academic Wellbeing Prototype &bull; Non-Diagnostic Support
+        </div>
+        <h1 class="hero-headline mb-4" style="font-size: clamp(2.5rem, 5vw, 4.3rem); color: #FFFDF8;">
+          Restorative intelligence for <em>everyday mental clarity.</em>
+        </h1>
+        <p class="lead mb-4" style="color: #E7E5DC; max-width: 610px; font-size: 1.12rem; line-height: 1.65;">
+          CareAI brings together daily capacity check-ins, reflective journaling, and transparent multi-agent guidance in a calm, privacy-first workspace—helping you observe emotional patterns at your own pace.
+        </p>
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+          <a href="{{ url_for('auth.register') }}" class="care-btn-terracotta px-4">
+            <span>Get Started</span>
+            <i class="bi bi-arrow-right"></i>
+          </a>
+          <a href="{{ url_for('auth.login') }}" class="care-btn-secondary px-4" style="color: #FFFDF8 !important; border-color: rgba(255, 253, 248, 0.45); background: rgba(16, 27, 26, 0.28);">
+            <i class="bi bi-box-arrow-in-right"></i>
+            <span>Login to Workspace</span>
+          </a>
+        </div>
+        <p class="small mb-0" style="color: #CBD7CE; max-width: 560px;">
+          <i class="bi bi-info-circle me-1"></i>
+          CareAI is an academic AI-powered wellbeing support prototype, not a clinical diagnostic or emergency monitoring system.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Cream Band: How CareAI Works (Function Health 3-Step Editorial Clarity) -->
+<section id="how-it-works" class="care-band care-band-cream">
+  <div class="container-fluid px-3 px-md-4" style="max-width: 1200px;">
+    <div class="row align-items-end mb-5" data-reveal>
+      <div class="col-lg-7">
+        <div class="text-uppercase small fw-bold mb-2" style="letter-spacing: 0.08em; color: var(--brand-warm);">How CareAI Works</div>
+        <h2 class="editorial-heading mb-0" style="font-size: clamp(2rem, 3.6vw, 3rem);">
+          Structured reflection, <em>made effortless.</em>
+        </h2>
+      </div>
+      <div class="col-lg-5 mt-3 mt-lg-0">
+        <p class="text-muted mb-0">
+          Every check-in, journal note, and conversation stays isolated to your account and adapts only with your explicit opt-in consent.
+        </p>
+      </div>
+    </div>
+
+    <div class="row g-4" data-reveal>
+      <div class="col-md-4">
+        <div class="care-step-card">
+          <div class="care-step-number">01</div>
+          <h3 class="h5 fw-bold mb-2">Track your daily capacity</h3>
+          <p class="text-muted small mb-0" style="line-height: 1.65;">
+            Log mood, anxiety, stress, sleep quality, and social connection in under a minute using calm visual sliders and deterministic scoring—paired with paced 4-7-8 breathing.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="care-step-card">
+          <div class="care-step-number">02</div>
+          <h3 class="h5 fw-bold mb-2">Reflect with transparent AI</h3>
+          <p class="text-muted small mb-0" style="line-height: 1.65;">
+            Converse via text or voice or write in a spacious journal. Inspect exactly which specialist agents ran, which knowledge-base excerpts grounded the response, and whether live LLM inference or fallback answered.
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="care-step-card">
+          <div class="care-step-number">03</div>
+          <h3 class="h5 fw-bold mb-2">Turn observations into gentle plans</h3>
+          <p class="text-muted small mb-0" style="line-height: 1.65;">
+            Review longitudinal trends in Wellbeing Intelligence, confirm or reject detected themes, and build realistic daily or weekly action plans tailored to your available energy.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Forest Green Band: Core Platform Pillars (Performance Lab Editorial Rows) -->
+<section class="care-band care-band-forest">
+  <div class="container-fluid px-3 px-md-4" style="max-width: 1200px;">
+    <div class="row g-5 align-items-center mb-5" data-reveal>
+      <div class="col-lg-6">
+        <div class="text-uppercase small fw-bold mb-2" style="letter-spacing: 0.08em; color: #B8C9B5;">Platform Capabilities</div>
+        <h2 class="editorial-heading mb-3" style="font-size: clamp(2rem, 3.8vw, 3.1rem);">
+          Designed for calm.<br><em>Engineered for trust.</em>
+        </h2>
+        <p class="care-band-muted mb-0" style="max-width: 500px; line-height: 1.68;">
+          CareAI pairs serene user spaces with verifiable, inspectable engineering—so you always understand how guidance is formed.
+        </p>
+      </div>
+      <div class="col-lg-6">
+        <div class="img-container-overflow shadow-lg" style="border: 1px solid rgba(255, 253, 248, 0.16);">
+          <picture>
+            <source media="(max-width: 768px)" srcset="{{ url_for('static', filename='img/hero-mountain-lake-md.webp') }}" type="image/webp">
+            <img src="{{ url_for('static', filename='img/hero-mountain-lake.webp') }}"
+                 alt="Tranquil mountain lake reflecting evergreen forests at dawn"
+                 class="w-100"
+                 style="height: 290px; object-fit: cover; display: block;"
+                 loading="lazy">
+          </picture>
+        </div>
+      </div>
+    </div>
+
+    <div data-reveal>
+      <div class="care-editorial-row">
+        <div>
+          <h3 class="h5 fw-bold mb-1" style="color: #FFFDF8;">Multi-Agent LangGraph Orchestration</h3>
+          <p class="care-band-muted small mb-0">Supervisor, Distress, Monitoring, Safety, RAG Recommendation, and Conversation nodes collaborate with traceable execution spans.</p>
+        </div>
+        <span class="pill-badge" style="background: rgba(255,253,248,0.12); color: #F5F3EB; border-color: rgba(255,253,248,0.25);">
+          <i class="bi bi-arrow-right"></i> Inspectable Activity
+        </span>
+      </div>
+      <div class="care-editorial-row">
+        <div>
+          <h3 class="h5 fw-bold mb-1" style="color: #FFFDF8;">Hybrid BM25 &amp; Semantic RAG 2.0</h3>
+          <p class="care-band-muted small mb-0">Reciprocal Rank Fusion retrieves grounded psychoeducational guidance with explicit source attribution rather than opaque text.</p>
+        </div>
+        <span class="pill-badge" style="background: rgba(255,253,248,0.12); color: #F5F3EB; border-color: rgba(255,253,248,0.25);">
+          <i class="bi bi-arrow-right"></i> Source Grounded
+        </span>
+      </div>
+      <div class="care-editorial-row">
+        <div>
+          <h3 class="h5 fw-bold mb-1" style="color: #FFFDF8;">Deterministic Safety &amp; Crisis Override</h3>
+          <p class="care-band-muted small mb-0">Rule-based safety triage runs independently of LLM availability to surface verified 24/7 crisis helplines immediately when severe distress is detected.</p>
+        </div>
+        <span class="pill-badge" style="background: rgba(212,149,118,0.22); color: #F5F3EB; border-color: rgba(212,149,118,0.45);">
+          <i class="bi bi-shield-check"></i> Always Active
+        </span>
+      </div>
+      <div class="care-editorial-row">
+        <div>
+          <h3 class="h5 fw-bold mb-1" style="color: #FFFDF8;">Human-in-the-Loop Counselor Support</h3>
+          <p class="care-band-muted small mb-0">Only when explicitly shared by the user, authorized counselors review prioritized alerts, explainable case summaries, and longitudinal trajectories.</p>
+        </div>
+        <span class="pill-badge" style="background: rgba(255,253,248,0.12); color: #F5F3EB; border-color: rgba(255,253,248,0.25);">
+          <i class="bi bi-arrow-right"></i> Opt-In &amp; Audited
+        </span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Deep Navy Band: AI Capabilities & Architecture Overview (Titan Intake Precision) -->
+<section id="ai-architecture" class="care-band care-band-navy">
+  <div class="container-fluid px-3 px-md-4" style="max-width: 1200px;">
+    <div class="row align-items-end mb-5" data-reveal>
+      <div class="col-lg-8">
+        <div class="text-uppercase small fw-bold mb-2" style="letter-spacing: 0.08em; color: #D49576;">Transparent AI Architecture</div>
+        <h2 class="editorial-heading mb-2" style="font-size: clamp(1.9rem, 3.5vw, 2.85rem);">
+          From daily check-in to <em>explainable support.</em>
+        </h2>
+        <p class="care-band-muted mb-0">
+          Every stage separates deterministic safety evaluation from generative LLM synthesis and records latency, provider status, and fallback transparency.
+        </p>
+      </div>
+      <div class="col-lg-4 text-lg-end mt-3 mt-lg-0">
+        <a href="{{ url_for('auth.register') }}" class="care-btn-primary px-4" style="background: #A8C5AF; color: #101B1A !important; border-color: #A8C5AF;">
+          Explore the Workspace <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+    </div>
+
+    <div class="row g-3" data-reveal>
+      <div class="col-md-6 col-lg-3">
+        <div class="care-arch-card">
+          <div class="small fw-bold mb-2" style="color: #A8C5AF;">01 &bull; INPUT &amp; GUARDRAILS</div>
+          <div class="fw-semibold mb-1">Sanitization &amp; Crisis Triage</div>
+          <p class="care-band-muted small mb-0">Validates prompt safety, computes deterministic distress weights, and checks emergency triggers before generation.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="care-arch-card">
+          <div class="small fw-bold mb-2" style="color: #A8C5AF;">02 &bull; CONTEXT &amp; MEMORY</div>
+          <div class="fw-semibold mb-1">Consent-Gated Retrieval</div>
+          <p class="care-band-muted small mb-0">Combines user-isolated short-term history, opt-in semantic memories, and Hybrid RAG psychoeducational documents.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="care-arch-card">
+          <div class="small fw-bold mb-2" style="color: #D49576;">03 &bull; DUAL INFERENCE</div>
+          <div class="fw-semibold mb-1">Local Ollama or Cloud Groq</div>
+          <p class="care-band-muted small mb-0">Supports private local Llama inference during development and hosted Groq models in production—never hiding fallbacks.</p>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="care-arch-card">
+          <div class="small fw-bold mb-2" style="color: #A8C5AF;">04 &bull; EXPLAINABILITY</div>
+          <div class="fw-semibold mb-1">Observed Data vs. AI</div>
+          <p class="care-band-muted small mb-0">Clearly labels self-reported inputs vs. AI-generated summaries, with user confirmation controls and audit logging.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Elevated Paper Band: Privacy Protections & Academic Prototype Disclosure -->
+<section id="privacy-trust" class="care-band care-band-paper">
+  <div class="container-fluid px-3 px-md-4" style="max-width: 1200px;">
+    <div class="row g-5 align-items-center" data-reveal>
+      <div class="col-lg-5">
+        <div class="img-container-overflow shadow-sm" style="border: 1px solid var(--border-subtle);">
+          <picture>
+            <source media="(max-width: 768px)" srcset="{{ url_for('static', filename='img/reflection-interior-md.webp') }}" type="image/webp">
+            <img src="{{ url_for('static', filename='img/reflection-interior.webp') }}"
+                 alt="Warm sunlit wooden desk with an open linen journal and herbal tea"
+                 class="w-100"
+                 style="height: 360px; object-fit: cover; display: block;"
+                 loading="lazy">
+          </picture>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <div class="text-uppercase small fw-bold mb-2" style="letter-spacing: 0.08em; color: var(--brand-warm);">Privacy &amp; Ethical Boundaries</div>
+        <h2 class="editorial-heading mb-3" style="font-size: clamp(1.9rem, 3.3vw, 2.75rem);">
+          Your records stay <em>strictly yours.</em>
+        </h2>
+        <p class="text-muted mb-4" style="line-height: 1.68;">
+          CareAI enforces strict per-user data isolation and granular opt-in consent toggles across AI memory, analytics, voice processing, and counselor sharing. You can inspect, export (password-protected JSON), or selectively delete your records at any time.
+        </p>
+
+        <div class="p-4 rounded-4 mb-4" style="background-color: var(--bg-canvas); border: 1px solid var(--border-subtle);">
+          <div class="fw-bold small mb-2" style="color: var(--text-primary);">
+            <i class="bi bi-mortarboard me-1" style="color: var(--brand-primary);"></i> Academic Prototype Notice
+          </div>
+          <p class="text-muted small mb-0" style="line-height: 1.6;">
+            CareAI 2.0 is an academic AI-powered mental wellbeing support prototype designed for self-reflection, emotional awareness, and non-diagnostic habit support. It does not provide medical diagnoses, psychotherapy, or real-time clinical emergency monitoring.
+          </p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{{ url_for('auth.register') }}" class="care-btn-primary px-4">Create Free Account</a>
+          <a href="{{ url_for('auth.login') }}" class="care-btn-secondary px-4">Sign In with Demo Account</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Professional Multi-Column Footer -->
+<footer class="care-footer pt-5 pb-4">
+  <div class="container-fluid px-3 px-md-4" style="max-width: 1200px;">
+    <div class="row g-4 pb-4 border-bottom" style="border-color: var(--border-subtle) !important;">
+      <div class="col-lg-4">
+        <a class="care-brand mb-2" href="{{ url_for('index') }}">
+          <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="CareAI Logo" width="30" height="30" class="rounded-circle">
+          <span>Care<span class="care-brand-accent">AI</span></span>
+        </a>
+        <p class="text-muted small mt-2 mb-0" style="max-width: 320px; line-height: 1.6;">
+          Restorative Intelligence — an academic AI-powered mental wellbeing support platform prioritizing privacy, transparency, and calm daily reflection.
+        </p>
+      </div>
+      <div class="col-6 col-lg-2">
+        <div class="small fw-bold mb-2" style="color: var(--text-primary);">Platform</div>
+        <ul class="list-unstyled small d-flex flex-column gap-2 mb-0">
+          <li><a href="#how-it-works" class="text-decoration-none text-muted">How It Works</a></li>
+          <li><a href="#ai-architecture" class="text-decoration-none text-muted">AI Architecture</a></li>
+          <li><a href="#privacy-trust" class="text-decoration-none text-muted">Privacy &amp; Consent</a></li>
+        </ul>
+      </div>
+      <div class="col-6 col-lg-2">
+        <div class="small fw-bold mb-2" style="color: var(--text-primary);">Access</div>
+        <ul class="list-unstyled small d-flex flex-column gap-2 mb-0">
+          <li><a href="{{ url_for('auth.login') }}" class="text-decoration-none text-muted">Sign In</a></li>
+          <li><a href="{{ url_for('auth.register') }}" class="text-decoration-none text-muted">Get Started</a></li>
+          <li><a href="/health" class="text-decoration-none text-muted">System Health</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-4">
+        <div class="care-crisis-strip">
+          <div class="fw-bold text-danger mb-1"><i class="bi bi-shield-exclamation me-1"></i>24/7 Crisis Helplines</div>
+          <div class="small">
+            If you need urgent help: <strong>988</strong> (USA/Canada) &bull; <strong>14416</strong> / <strong>1800-599-0019</strong> (Tele-MANAS, India) &bull; <strong>111</strong> (UK) or local emergency services.
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center pt-3 gap-2">
+      <div class="text-muted small">CareAI 2.0 &bull; Non-Diagnostic Academic Prototype</div>
+      <div class="text-muted small">Design System: Restorative Intelligence</div>
+    </div>
+  </div>
+</footer>
+{% endblock %}

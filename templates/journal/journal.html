@@ -12,7 +12,7 @@
           <div class="pill-badge pill-badge-warm mb-2">
             <i class="bi bi-pencil"></i> Private Expression &amp; Tone Triage
           </div>
-          <h1 class="h4 fw-bold mb-1">Reflective Journal</h1>
+          <h1 class="editorial-heading mb-1" style="font-size: 1.85rem;">Reflective Journal</h1>
           <p class="text-muted small mb-0">A quiet, private space to write freely. Entries are analyzed locally for sentiment and safety support.</p>
         </div>
         <span class="pill-badge pill-badge-emerald"><i class="bi bi-shield-lock"></i> Private &amp; Isolated</span>
@@ -124,9 +124,11 @@
   <!-- Right Sidebar: Writing Prompts & Science -->
   <div class="col-lg-5 col-xl-4">
     <div class="d-flex flex-column gap-4">
-      <div class="care-card p-4">
-        <h2 class="h6 fw-bold mb-2"><i class="bi bi-lightbulb text-warning me-2"></i>Reflection Prompts</h2>
-        <p class="text-muted small mb-3">Click any prompt to populate your journal editor:</p>
+      <div class="care-card overflow-hidden p-0">
+        <img src="{{ url_for('static', filename='img/reflection-interior-md.webp') }}" alt="Sunlit wooden desk with open linen journal" class="w-100" style="height: 130px; object-fit: cover;" loading="lazy">
+        <div class="p-4">
+          <h2 class="h6 fw-bold mb-2"><i class="bi bi-lightbulb text-warning me-2"></i>Reflection Prompts</h2>
+          <p class="text-muted small mb-3">Click any prompt to populate your journal editor:</p>
 
         <div class="d-flex flex-column gap-2">
           <button type="button" class="btn text-start prompt-click p-3 rounded-3 w-100 care-surface-subtle" data-prompt="Today, one moment that brought me a quiet sense of peace or gratitude was...">
@@ -141,6 +143,7 @@
           <button type="button" class="btn text-start prompt-click p-3 rounded-3 w-100 care-surface-subtle" data-prompt="If I spoke to myself with the gentle compassion I give to those I love, I would say...">
             <i class="bi bi-heart text-danger me-2"></i><em class="small">"Speaking to myself with unconditional kindness..."</em>
           </button>
+        </div>
         </div>
       </div>
 
