@@ -16,6 +16,7 @@ from models.privacy import (
 from models.trace import AgentTrace, LlmMetric
 from models.memory import UserMemory
 from models.eval import RetrievalMetric, EvalRun
+from models.intelligence import ConfirmedTheme, WellbeingInsight
 
 __all__ = [
     "User",
@@ -35,4 +36,6 @@ __all__ = [
     "UserMemory",
     "RetrievalMetric",
     "EvalRun",
+    "ConfirmedTheme",
+    "WellbeingInsight",
 ]

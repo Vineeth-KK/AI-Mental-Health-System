@@ -252,4 +252,21 @@ def monitoring_agent_node(state: AgentState) -> Dict[str, Any]:
     else:
         trends = analyze_trends(historical, conversational_signals)
 
+    # Phase 4: Attach bounded wellbeing intelligence summary when wellbeing_analytics consent is granted
+    allow_analytics = False if consent_perms is None else bool(consent_perms.get("wellbeing_analytics", False))
+    if user_id and allow_analytics:
+        try:
+            from flask import has_app_context
+            if has_app_context():
+                from services.intelligence import compute_wellbeing_intelligence
+                intel = compute_wellbeing_intelligence(user_id, days=30, persist_insights=False)
+                trends["wellbeing_intelligence"] = {
+                    "baseline_status": intel.get("baseline", {}).get("status"),
+                    "active_days": intel.get("rolling", {}).get("active_days"),
+                    "insights_count": len(intel.get("insights", [])),
+                    "top_insight": intel["insights"][0]["title"] if intel.get("insights") else None,
+                }
+        except Exception:
+            pass
+
     return {"trend_analysis": trends}

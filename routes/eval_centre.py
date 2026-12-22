@@ -56,7 +56,7 @@ def api_eval_metrics():
 def api_eval_run():
     data = request.get_json() or {}
     run_type = str(data.get("run_type", "full")).strip().lower()
-    if run_type not in ("rag", "safety", "full"):
-        return jsonify({"error": "Invalid run_type. Allowed: rag, safety, full."}), 400
+    if run_type not in ("rag", "safety", "phase4", "full"):
+        return jsonify({"error": "Invalid run_type. Allowed: rag, safety, phase4, full."}), 400
     result = execute_and_record_eval(run_type=run_type, triggered_by=current_user.id)
     return jsonify({"success": True, "eval_run": result}), 201

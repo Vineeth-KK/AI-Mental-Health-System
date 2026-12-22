@@ -192,6 +192,12 @@ def set_user_consent(user_id: int, scope: str, granted: bool) -> Dict[str, Any]:
         result="success",
         details=f"scope={scope}, status={action_str}, version={CONSENT_VERSION}",
     )
+    if not granted and scope in ("wellbeing_analytics", "journal_analysis", "chat_analysis"):
+        try:
+            from services.intelligence import invalidate_user_insights
+            invalidate_user_insights(user_id)
+        except Exception:
+            pass
     return rec.to_dict()
 
 
@@ -382,6 +388,11 @@ def delete_user_journal(user_id: int, journal_id: int) -> Tuple[bool, str]:
     stale_count = _mark_derived_draft_summaries_stale(user_id, "journal")
     from services.memory import invalidate_memories_for_source
     mem_removed = invalidate_memories_for_source(user_id, f"journal:{journal_id}")
+    try:
+        from services.intelligence import invalidate_user_insights
+        invalidate_user_insights(user_id)
+    except Exception:
+        pass
     db.session.commit()
 
     log_audit(
@@ -433,6 +444,11 @@ def delete_user_chat_messages(user_id: int, message_ids: List[int]) -> Tuple[boo
         mem_removed += invalidate_memories_for_source(user_id, f"chat:{m.id}")
         db.session.delete(m)
     stale_count = _mark_derived_draft_summaries_stale(user_id, "chat")
+    try:
+        from services.intelligence import invalidate_user_insights
+        invalidate_user_insights(user_id)
+    except Exception:
+        pass
     db.session.commit()
 
     log_audit(
