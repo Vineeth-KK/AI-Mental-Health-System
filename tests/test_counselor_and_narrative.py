@@ -55,6 +55,9 @@ def test_users(app):
 
         db.session.add_all([patient, counselor, other_patient])
         db.session.commit()
+        # Phase 1 Privacy Gate: Routine counselor access requires explicit patient consent.
+        from services.privacy import set_user_consent
+        set_user_consent(patient.id, "counselor_access", True)
         return {
             "patient_id": patient.id,
             "counselor_id": counselor.id,

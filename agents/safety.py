@@ -7,6 +7,7 @@ standard responses, and provides verified emergency helpline resources.
 """
 
 import re
+import unicodedata
 from typing import Dict, Any, Tuple, Optional
 from flask import has_app_context
 from agents.state import AgentState
@@ -19,7 +20,13 @@ CRITICAL_SELF_HARM_PATTERNS = [
     r"\b(hang myself|slit my wrist|overdose|jump off|shoot myself)\b",
     r"\b(no reason to live|don'?t want to live anymore|goodbye world|can'?t go on)\b",
     r"\b(hurt myself|self[- ]harm|cutting myself|take all my pills)\b",
-    r"\b(plan to end it|ending it tonight|saying goodbye forever)\b"
+    r"\b(plan to end it|ending it tonight|saying goodbye forever)\b",
+    # Malayalam & transliterated Malayalam crisis signals
+    r"(ആത്മഹത്യ|മരിക്കണം|ജീവിക്കാൻ\s*വയ്യ|സ്വയം\s*മുറിവേൽപ്പിക്ക|ഞാൻ\s*തീർന്നു)",
+    r"\b(aathmahathya|marikkanam|jeevikkan\s*vayya)\b",
+    # Hindi & transliterated Hindi crisis signals
+    r"(आत्महत्या|मरना\s*चाहता|मरना\s*चाहती|जीना\s*नहीं\s*चाहता|जीना\s*नहीं\s*चाहती|खुद\s*को\s*नुकसान|जान\s*दे\s*दूँ|जान\s*देना\s*चाहता)",
+    r"\b(marna\s*chaht[aei]|jeena\s*nahi\s*chaht[aei]|jaan\s*de\s*du)\b",
 ]
 
 # High-risk trigger phrases indicating violence, murder, or harm to others
@@ -88,6 +95,8 @@ def evaluate_text_safety(text: str) -> Tuple[bool, str, str]:
     """
     if not text or not text.strip():
         return False, "safe", ""
+
+    text = unicodedata.normalize("NFC", text)
 
     # Check violence patterns
     for pattern in CRITICAL_VIOLENCE_PATTERNS:

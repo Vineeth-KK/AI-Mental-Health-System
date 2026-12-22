@@ -1,65 +1,69 @@
 {% extends "base.html" %}
-{% block title %}Sign In – CareAI Capacity Monitor{% endblock %}
+{% block title %}Sign In – CareAI Wellbeing Platform{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center align-items-center mt-3 mb-5">
-  <div class="col-xl-9 col-lg-10 col-md-11">
-    <div class="card shadow-2-strong border-0 overflow-hidden p-0" style="border-radius: var(--radius-xl);">
+<div class="row justify-content-center align-items-center my-3 my-md-4">
+  <div class="col-xl-10 col-lg-11">
+    <div class="care-card overflow-hidden p-0">
       <div class="row g-0">
-        <!-- Left Side: Hero illustration & features -->
-        <div class="col-lg-6 d-none d-lg-flex flex-column justify-content-between p-5 position-relative border-end border-secondary border-opacity-10" style="background: linear-gradient(145deg, rgba(21, 22, 28, 0.96) 0%, rgba(14, 15, 20, 0.98) 100%);">
-          <!-- Ambient nature backdrop photo overlay -->
-          <div style="position: absolute; inset: 0; background-image: url('{{ url_for('static', filename='img/calm-nature-lake.jpg') }}'); background-size: cover; background-position: center; opacity: 0.16; pointer-events: none; mask-image: linear-gradient(to bottom, black 40%, transparent); -webkit-mask-image: linear-gradient(to bottom, black 40%, transparent);"></div>
-
-          <div class="position-relative" style="z-index: 1;">
-            <div class="d-flex align-items-center gap-2 mb-3">
-              <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="CareAI" width="38" height="38" class="rounded-circle brand-glow">
-              <span class="fs-5 fw-bold text-white">Care<span style="color: var(--accent-warm);">AI</span></span>
+        <!-- Left Panel: Calm Product Overview -->
+        <div class="col-lg-6 d-none d-lg-flex flex-column justify-content-between p-5 border-end" style="background-color: var(--bg-subtle); border-color: var(--border-subtle) !important;">
+          <div>
+            <div class="pill-badge pill-badge-emerald mb-3">
+              <i class="bi bi-shield-check"></i> Private &amp; Non-Diagnostic Wellbeing Support
             </div>
-            <h2 class="hero-title text-white mb-2" style="font-size: 2.1rem;">Start from within.</h2>
-            <p class="text-secondary small mb-4" style="line-height: 1.65;">
-              A confidential mental wellbeing monitor designed to measure your emotional capacity, anticipate stress shifts, and nurture daily resilience.
+            <h1 class="mb-3" style="font-size: 2rem; line-height: 1.2;">
+              Understand your capacity.<br>Nurture daily calm.
+            </h1>
+            <p class="text-muted mb-4" style="line-height: 1.65;">
+              CareAI combines longitudinal wellbeing check-ins, reflective journaling, and transparent AI support to help you track emotional patterns in a confidential space.
             </p>
           </div>
 
-          <div class="text-center my-3 position-relative" style="z-index: 1;">
-            <img src="{{ url_for('static', filename='img/auth-hero.svg') }}" alt="Mental Wellbeing AI Illustration" class="img-fluid hero-hover" style="max-height: 240px; filter: drop-shadow(0 16px 32px rgba(0,0,0,0.6));">
+          <div class="d-flex flex-column gap-3 my-3">
+            <div class="d-flex align-items-start gap-3 p-3 rounded-3" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
+              <i class="bi bi-activity fs-5 mt-1" style="color: var(--brand-primary);"></i>
+              <div>
+                <div class="fw-semibold small" style="color: var(--text-primary);">Longitudinal Wellbeing Tracking</div>
+                <div class="text-muted small">Monitor mood, sleep, stress, and personal baselines over time.</div>
+              </div>
+            </div>
+            <div class="d-flex align-items-start gap-3 p-3 rounded-3" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
+              <i class="bi bi-chat-heart fs-5 mt-1" style="color: var(--brand-primary);"></i>
+              <div>
+                <div class="fw-semibold small" style="color: var(--text-primary);">Transparent AI Companion</div>
+                <div class="text-muted small">Inspectable agent activity, grounded guidance, and deterministic safety triage.</div>
+              </div>
+            </div>
+            <div class="d-flex align-items-start gap-3 p-3 rounded-3" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
+              <i class="bi bi-lock fs-5 mt-1" style="color: var(--brand-primary);"></i>
+              <div>
+                <div class="fw-semibold small" style="color: var(--text-primary);">Granular Data &amp; Consent Controls</div>
+                <div class="text-muted small">You control AI memory, retention windows, counselor access, and exports.</div>
+              </div>
+            </div>
           </div>
 
-          <div class="d-flex flex-column gap-2 text-secondary small position-relative" style="z-index: 1;">
-            <div class="d-flex align-items-center gap-2">
-              <i class="bi bi-shield-check text-success fs-6"></i>
-              <span>Zero external cloud tracking &bull; Complete user isolation</span>
-            </div>
-            <div class="d-flex align-items-center gap-2">
-              <i class="bi bi-cpu text-primary fs-6"></i>
-              <span>6-Agent LangGraph workflow (Orchestrator, Distress, Safety)</span>
-            </div>
-            <div class="d-flex align-items-center gap-2">
-              <i class="bi bi-graph-up-arrow fs-6" style="color: var(--accent-warm);"></i>
-              <span>Longitudinal 7-day rolling metrics and regression insights</span>
-            </div>
+          <div class="text-muted small">
+            Not a medical device or clinical diagnostic service.
           </div>
         </div>
 
-        <!-- Right Side: Login Form -->
+        <!-- Right Panel: Sign-In Form -->
         <div class="col-lg-6 p-4 p-md-5 d-flex flex-column justify-content-center">
-          <div class="text-center mb-4">
-            <div class="d-inline-block p-2 rounded-circle mb-2" style="background: rgba(255, 188, 125, 0.12); border: 1px solid rgba(255, 188, 125, 0.3);">
-              <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="CareAI" width="48" height="48">
-            </div>
-            <h4 class="fw-bold text-white mb-1">Welcome Back</h4>
-            <p class="text-muted small">Sign in to your confidential wellbeing portal</p>
+          <div class="mb-4">
+            <h2 class="h4 fw-bold mb-1">Welcome back</h2>
+            <p class="text-muted small mb-0">Sign in to your CareAI wellbeing workspace</p>
           </div>
 
-          <form method="POST" action="{{ url_for('auth.login') }}">
+          <form method="POST" action="{{ url_for('auth.login') }}" id="loginForm">
             {{ form.hidden_tag() }}
-            
+
             <div class="mb-3">
-              {{ form.email.label(class="form-label text-light small fw-semibold") }}
+              {{ form.email.label(class="form-label") }}
               <div class="input-group">
-                <span class="input-group-text bg-dark border-secondary border-opacity-25 text-secondary"><i class="bi bi-envelope"></i></span>
-                {{ form.email(class="form-control", placeholder="name@example.com", autofocus=true) }}
+                <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                {{ form.email(class="form-control", placeholder="name@example.com", autofocus=true, autocomplete="email") }}
               </div>
               {% if form.email.errors %}
                 <div class="text-danger small mt-1"><i class="bi bi-exclamation-circle me-1"></i>{{ form.email.errors[0] }}</div>
@@ -67,37 +71,42 @@
             </div>
 
             <div class="mb-4">
-              <div class="d-flex justify-content-between align-items-center mb-1">
-                {{ form.password.label(class="form-label text-light small fw-semibold mb-0") }}
-              </div>
+              {{ form.password.label(class="form-label") }}
               <div class="input-group">
-                <span class="input-group-text bg-dark border-secondary border-opacity-25 text-secondary"><i class="bi bi-lock"></i></span>
-                {{ form.password(class="form-control", placeholder="••••••••") }}
+                <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                {{ form.password(class="form-control", placeholder="Enter your password", autocomplete="current-password") }}
+                <button class="btn btn-outline-secondary border-start-0" type="button" id="toggleLoginPw" aria-label="Show or hide password" style="border-color: var(--border-default);">
+                  <i class="bi bi-eye"></i>
+                </button>
               </div>
               {% if form.password.errors %}
                 <div class="text-danger small mt-1"><i class="bi bi-exclamation-circle me-1"></i>{{ form.password.errors[0] }}</div>
               {% endif %}
             </div>
 
-            <button type="submit" class="btn-mira-primary w-100 py-3 fw-semibold">
-              <i class="bi bi-box-arrow-in-right me-1"></i> Sign In to Portal
+            <button type="submit" id="loginSubmitBtn" class="care-btn-primary w-100 py-2">
+              <i class="bi bi-box-arrow-in-right"></i>
+              <span>Sign In to Portal</span>
             </button>
           </form>
 
           <!-- Quick Demo Access Helper -->
-          <div class="p-3 my-3 rounded-4" style="background: rgba(255, 188, 125, 0.08); border: 1px dashed rgba(255, 188, 125, 0.35);">
+          <div class="p-3 my-4 rounded-3" style="background-color: var(--brand-warm-soft); border: 1px dashed var(--brand-warm-border);">
             <div class="d-flex justify-content-between align-items-center mb-1">
-              <span class="small fw-semibold text-white"><i class="bi bi-key-fill text-warning me-1"></i> Quick Demo Access:</span>
-              <button type="button" id="fillDemoBtn" class="btn btn-sm py-0 px-2 rounded-pill small" style="background: rgba(255, 188, 125, 0.2); color: var(--accent-warm); border: 1px solid rgba(255, 188, 125, 0.4); font-size: 0.75rem;">1-Click Fill</button>
+              <span class="small fw-semibold" style="color: var(--text-primary);"><i class="bi bi-key me-1" style="color: var(--brand-warm);"></i>Quick Demo Access</span>
+              <button type="button" id="fillDemoBtn" class="btn btn-sm py-0 px-2 rounded-pill fw-semibold" style="background-color: var(--bg-surface); color: var(--brand-warm); border: 1px solid var(--brand-warm-border); font-size: 0.78rem;">
+                1-Click Fill
+              </button>
             </div>
-            <div class="text-muted small" style="font-size: 0.8rem;">
-              Email: <code class="text-light">demo@example.com</code> &bull; Password: <code class="text-light">password123</code>
+            <div class="text-muted small">
+              Email: <code>demo@example.com</code> &bull; Password: <code>password123</code>
             </div>
           </div>
 
-          <div class="text-center mt-2 pt-2 border-top border-secondary border-opacity-10">
-            <p class="text-muted small mb-0">Don't have an account yet? 
-              <a href="{{ url_for('auth.register') }}" class="text-decoration-none fw-semibold" style="color: var(--accent-warm);">Create account</a>
+          <div class="text-center pt-3 border-top" style="border-color: var(--border-subtle) !important;">
+            <p class="text-muted small mb-0">
+              Don't have an account yet?
+              <a href="{{ url_for('auth.register') }}" class="fw-semibold text-decoration-none" style="color: var(--brand-primary);">Create account</a>
             </p>
           </div>
         </div>
@@ -109,11 +118,27 @@
 
 {% block scripts %}
 <script>
-document.getElementById('fillDemoBtn')?.addEventListener('click', function() {
+document.getElementById('fillDemoBtn')?.addEventListener('click', function () {
   const emailInput = document.getElementById('email') || document.querySelector('input[name="email"]');
   const passwordInput = document.getElementById('password') || document.querySelector('input[name="password"]');
   if (emailInput) emailInput.value = 'demo@example.com';
   if (passwordInput) passwordInput.value = 'password123';
+});
+
+document.getElementById('toggleLoginPw')?.addEventListener('click', function () {
+  const pw = document.getElementById('password') || document.querySelector('input[name="password"]');
+  if (!pw) return;
+  const isPw = pw.type === 'password';
+  pw.type = isPw ? 'text' : 'password';
+  this.querySelector('i').className = isPw ? 'bi bi-eye-slash' : 'bi bi-eye';
+});
+
+document.getElementById('loginForm')?.addEventListener('submit', function () {
+  const btn = document.getElementById('loginSubmitBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span>Signing in...</span>';
+  }
 });
 </script>
 {% endblock %}

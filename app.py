@@ -15,6 +15,24 @@ def create_app(config_class=Config):
     app = Flask(__name__, static_folder="static", template_folder="templates")
     app.config.from_object(config_class)
 
+    # Enforce strong secret key in production (never allow dev fallback literals)
+    is_prod_mode = (
+        app.config.get("APP_ENV") == "production"
+        or bool(app.config.get("is_cloud_env"))
+        or bool(os.getenv("RENDER"))
+    )
+    insecure_keys = {
+        "",
+        "careai-mental-health-system-stable-key-2026",
+        "production-secure-key-careai",
+        "dev-secret-key-change-in-production",
+    }
+    if is_prod_mode and not app.config.get("TESTING"):
+        if str(app.config.get("SECRET_KEY") or "").strip() in insecure_keys:
+            raise RuntimeError(
+                "Production startup blocked: FLASK_SECRET_KEY (or SECRET_KEY) must be set to a strong unique secret."
+            )
+
     # Initialize extensions
     db.init_app(app)
     login_manager.init_app(app)
@@ -67,8 +85,27 @@ def create_app(config_class=Config):
             "ai_provider": ai_status,
             "multi_agent_system": "operational",
             "rag_service": "active",
-            "version": "v2.6-prod-ready"
+            "version": "v2.0-prod-ready"
         }), 200
+
+    @app.errorhandler(404)
+    def handle_404(err):
+        from flask import request
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Endpoint not found", "status": 404}), 404
+        return ("Not Found", 404)
+
+    @app.errorhandler(500)
+    def handle_500(err):
+        from flask import request
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        logger.error(f"Unhandled server error on {request.path}: {err}")
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Internal server error", "status": 500}), 500
+        return ("Internal Server Error", 500)
 
     # Import and register blueprints
     from routes.auth import auth_bp
@@ -77,6 +114,10 @@ def create_app(config_class=Config):
     from routes.dashboard import dashboard_bp
     from routes.chat import chat_bp
     from routes.counselor import counselor_bp
+    from routes.privacy import privacy_bp
+    from routes.eval_centre import eval_bp
+    from routes.intelligence import intelligence_bp
+    from routes.planning import planning_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(checkin_bp)
@@ -84,6 +125,10 @@ def create_app(config_class=Config):
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(chat_bp)
     app.register_blueprint(counselor_bp)
+    app.register_blueprint(privacy_bp)
+    app.register_blueprint(eval_bp)
+    app.register_blueprint(intelligence_bp)
+    app.register_blueprint(planning_bp)
 
     # Create database tables and run safe additive schema migrations
     from services.db_migration import run_additive_migrations

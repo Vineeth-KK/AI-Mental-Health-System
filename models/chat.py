@@ -14,6 +14,10 @@ class ChatMessage(db.Model):
     distress_score = db.Column(db.Float, nullable=True)
     sentiment = db.Column(db.String(32), nullable=True)
     detected_emotions = db.Column(db.String(255), nullable=True)
+    input_modality = db.Column(db.String(16), nullable=True, default="text")  # text | voice
+    language_code = db.Column(db.String(16), nullable=True, default="en")     # en | ml | hi | mixed
+    speech_provider = db.Column(db.String(32), nullable=True)
+    transcription_ms = db.Column(db.Float, nullable=True)
 
     user = db.relationship("User", backref=db.backref("chat_messages", lazy=True, cascade="all, delete-orphan"))
 
@@ -26,7 +30,11 @@ class ChatMessage(db.Model):
             "is_safety_override": self.is_safety_override,
             "distress_score": self.distress_score,
             "sentiment": self.sentiment,
-            "detected_emotions": self.detected_emotions
+            "detected_emotions": self.detected_emotions,
+            "input_modality": self.input_modality or "text",
+            "language_code": self.language_code or "en",
+            "speech_provider": self.speech_provider,
+            "transcription_ms": self.transcription_ms,
         }
 
     def __repr__(self):

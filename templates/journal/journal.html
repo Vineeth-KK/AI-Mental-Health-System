@@ -1,203 +1,164 @@
 {% extends "base.html" %}
-{% block title %}Reflective Journal – CareAI Capacity Monitor{% endblock %}
+{% block title %}Reflective Journal – CareAI Wellbeing Platform{% endblock %}
+{% block page_heading %}Reflective Journal{% endblock %}
 
 {% block content %}
 <div class="row g-4">
-  <!-- Left Column: Journal Form & Past Reflections -->
+  <!-- Left Column: Writing Space, AI Reflection & Past Reflections -->
   <div class="col-lg-7 col-xl-8">
-    <!-- Hero Banner Card (Mira Life Style) -->
-    <div class="hero-mira p-4 mb-4">
-      <div style="position: absolute; right: 0; top: 0; bottom: 0; width: 55%; background-image: url('{{ url_for('static', filename='img/journal-desk.jpg') }}'); background-size: cover; background-position: center; opacity: 0.16; pointer-events: none; mask-image: linear-gradient(to right, transparent, black 65%); -webkit-mask-image: linear-gradient(to right, transparent, black 65%);"></div>
-
-      <div class="row g-0 align-items-center position-relative" style="z-index: 1;">
-        <div class="col-md-8 pe-md-3">
+    <div class="care-card p-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
           <div class="pill-badge pill-badge-warm mb-2">
-            <i class="bi bi-pencil-fill"></i> Agent 5: Safety & Sentiment Triage
+            <i class="bi bi-pencil"></i> Private Expression &amp; Tone Triage
           </div>
-          <h2 class="hero-title text-white mb-2">Reflective Journal</h2>
-          <p class="text-secondary small mb-0" style="line-height: 1.65; max-width: 520px;">
-            Externalize inner thoughts, clarify complex emotions, and relieve mental overload. Agent 5 reads each entry privately to monitor emotional trajectory and ensure crisis safety.
-          </p>
+          <h1 class="h4 fw-bold mb-1">Reflective Journal</h1>
+          <p class="text-muted small mb-0">A quiet, private space to write freely. Entries are analyzed locally for sentiment and safety support.</p>
         </div>
-        <div class="col-md-4 d-none d-md-block text-center p-2">
-          <img src="{{ url_for('static', filename='img/journal-hero.svg') }}" alt="Reflective Journal Illustration" class="img-fluid hero-hover" style="max-height: 160px; filter: drop-shadow(0 12px 24px rgba(0,0,0,0.5));">
-        </div>
+        <span class="pill-badge pill-badge-emerald"><i class="bi bi-shield-lock"></i> Private &amp; Isolated</span>
       </div>
-    </div>
 
-    <!-- Journal Form Card -->
-    <div class="card p-4 mb-4">
       <form id="journalForm">
         <div class="mb-3">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <label for="journalContent" class="form-label text-white fw-semibold mb-0">What is on your mind today?</label>
-            <span class="pill-badge small py-1 px-3"><i class="bi bi-shield-lock me-1"></i> Private & Encrypted</span>
-          </div>
-          <textarea id="journalContent" class="form-control p-3" rows="7" placeholder="Write freely about your thoughts, feelings, frustrations, or moments of clarity today..." style="font-size: 0.95rem; line-height: 1.65;" required></textarea>
+          <label for="journalContent" class="form-label">What is on your mind today?</label>
+          <textarea id="journalContent" class="form-control p-3" rows="7" placeholder="Write freely about your thoughts, feelings, frustrations, or moments of clarity today..." style="font-size: 0.96rem; line-height: 1.65;" required></textarea>
           <div class="form-text text-muted small mt-2">
-            🔒 Private & Confidential: Entries are evaluated locally by Agent 5. Never transmitted to third-party advertisers or external APIs.
+            <i class="bi bi-lock me-1"></i>Evaluated privately by CareAI Safety &amp; Sentiment Triage. Never shared with third-party advertisers.
           </div>
         </div>
 
-        <button type="submit" id="saveJournalBtn" class="btn-mira-primary px-4 py-2">
-          <i class="bi bi-save me-1"></i> Save Entry & Analyze Tone
+        <button type="submit" id="saveJournalBtn" class="care-btn-primary">
+          <i class="bi bi-save"></i>
+          <span>Save Entry &amp; Analyze Tone</span>
         </button>
       </form>
     </div>
 
-    <!-- Agent Response Feedback -->
-    <div id="journalResultCard" class="card p-4 mb-4 d-none">
-      <!-- Save Confirmation Toast -->
-      <div id="journalSaveToast" class="d-flex align-items-center p-3 mb-3 rounded-4" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.28); color: #34d399;">
+    <!-- AI Reflection Insights (Clearly distinguished from user's original text) -->
+    <div id="journalResultCard" class="care-card p-4 mb-4 d-none">
+      <div id="journalSaveToast" class="d-flex align-items-center p-3 mb-3 rounded-3" style="background: var(--status-success-bg); border: 1px solid var(--status-success-border); color: var(--status-success);">
         <i class="bi bi-check-circle-fill fs-5 me-3"></i>
         <div>
-          <strong class="d-block" style="font-size: 0.95rem;">Reflection Saved Privately</strong>
-          <span class="small text-secondary" style="color: #a7f3d0 !important;">Your thoughts have been securely saved to your personal timeline.</span>
+          <strong class="d-block small">Reflection Saved Privately</strong>
+          <span class="small">Your entry has been securely saved to your personal timeline.</span>
         </div>
       </div>
 
-      <!-- Header with AI Agent & Sentiment Badge -->
       <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
         <div class="d-flex align-items-center gap-2">
-          <img src="{{ url_for('static', filename='img/bot-avatar.svg') }}" alt="CareAI" width="36" height="36" class="rounded-circle">
+          <img src="{{ url_for('static', filename='img/bot-avatar.svg') }}" alt="CareAI" width="34" height="34" class="rounded-circle">
           <div>
-            <h5 class="fw-bold mb-0 text-white">CareAI Reflection Insights</h5>
-            <span class="text-muted small">Multi-Agent Emotional & Tone Analysis</span>
+            <h2 class="h5 fw-bold mb-0">CareAI Reflection Insights</h2>
+            <span class="text-muted small">AI-generated observation (non-diagnostic)</span>
           </div>
         </div>
         <div id="sentimentBadgeContainer" class="d-flex align-items-center gap-2">
           <span class="text-muted small">Identified Sentiment:</span>
-          <span id="sentimentBadge" class="badge px-3 py-2 rounded-pill fw-semibold text-uppercase" style="letter-spacing: 0.5px; font-size: 0.8rem; background: rgba(6, 182, 212, 0.2); color: #22d3ee; border: 1px solid rgba(6, 182, 212, 0.4);">Reflective</span>
+          <span id="sentimentBadge" class="pill-badge pill-badge-blue text-uppercase">Reflective</span>
         </div>
       </div>
 
-      <!-- Safety Banner (If Triggered) -->
-      <div id="journalSafetyBanner" class="alert alert-danger d-none mb-3 border-danger rounded-4">
-        <h6 class="alert-heading fw-bold d-flex align-items-center gap-2 mb-2">
-          <img src="{{ url_for('static', filename='img/support-icon.svg') }}" alt="Support" width="28" height="28">
-          Crisis Safety Support Activated
-        </h6>
+      <div id="journalSafetyBanner" class="care-crisis-strip d-none mb-3">
+        <div class="fw-bold text-danger mb-1"><i class="bi bi-shield-exclamation me-1"></i>Crisis Safety Support Activated</div>
         <div id="journalSafetyText" class="small mb-2"></div>
         <div class="small fw-semibold">Helplines: <strong>988</strong> (USA/Canada) | <strong>14416</strong> (Tele-MANAS) | Available 24/7</div>
       </div>
 
-      <!-- Identified Themes & Emotions -->
       <div id="emotionsWrapper" class="mb-3 d-none">
-        <span class="text-muted small d-block mb-1 text-uppercase fw-semibold" style="letter-spacing: 0.5px; font-size: 0.75rem;">Identified Themes & Emotions</span>
+        <span class="text-muted small d-block mb-1 text-uppercase fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.05em;">Identified Themes &amp; Emotions</span>
         <div id="emotionsContainer" class="d-flex flex-wrap gap-2"></div>
       </div>
 
-      <!-- Key Observation -->
-      <div id="observationWrapper" class="p-3 rounded-4 mb-3 d-none" style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border);">
+      <div id="observationWrapper" class="care-surface-subtle p-3 mb-3 d-none">
         <div class="d-flex align-items-center gap-2 mb-1">
           <i class="bi bi-eye text-info small"></i>
-          <span class="text-muted small text-uppercase fw-semibold" style="letter-spacing: 0.5px; font-size: 0.75rem;">Key Observation</span>
+          <span class="text-muted small text-uppercase fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.05em;">Key Observation</span>
         </div>
-        <p id="journalKeyObservation" class="mb-0 text-light small" style="line-height: 1.65;"></p>
+        <p id="journalKeyObservation" class="mb-0 small" style="color: var(--text-primary); line-height: 1.6;"></p>
       </div>
 
-      <!-- Wellbeing Feedback -->
-      <div class="p-3 rounded-4 mb-3" style="background: rgba(16, 185, 129, 0.04); border: 1px solid rgba(16, 185, 129, 0.18);">
+      <div class="p-3 rounded-3 mb-3" style="background: var(--brand-primary-soft); border: 1px solid var(--brand-primary-border);">
         <div class="d-flex align-items-center gap-2 mb-1">
           <i class="bi bi-heart-pulse text-danger small"></i>
-          <span class="text-muted small text-uppercase fw-semibold" style="letter-spacing: 0.5px; font-size: 0.75rem;">Reflective Feedback</span>
+          <span class="text-muted small text-uppercase fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.05em;">Reflective Feedback</span>
         </div>
-        <p id="journalAgentResponse" class="mb-0 text-light" style="line-height: 1.7; font-size: 0.95rem;"></p>
+        <p id="journalAgentResponse" class="mb-0" style="color: var(--text-primary); line-height: 1.65; font-size: 0.94rem;"></p>
       </div>
 
-      <!-- Actionable Suggestions -->
-      <div id="journalSuggestionsWrapper" class="p-3 rounded-4 mb-1 d-none" style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border);">
+      <div id="journalSuggestionsWrapper" class="care-surface-subtle p-3 mb-1 d-none">
         <div class="d-flex align-items-center gap-2 mb-2">
           <i class="bi bi-compass text-warning small"></i>
-          <span class="text-muted small text-uppercase fw-semibold" style="letter-spacing: 0.5px; font-size: 0.75rem;">Gentle Suggestions & Next Steps</span>
+          <span class="text-muted small text-uppercase fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.05em;">Gentle Suggestions</span>
         </div>
-        <ul id="journalSuggestionsList" class="ps-3 mb-0 text-light small" style="line-height: 1.7;"></ul>
+        <ul id="journalSuggestionsList" class="ps-3 mb-0 small" style="color: var(--text-secondary); line-height: 1.65;"></ul>
       </div>
     </div>
 
-    <!-- Past Journal Entries -->
-    <div class="card p-4">
-      <h5 class="fw-bold mb-3 text-white"><i class="bi bi-journal-bookmark me-1" style="color: var(--accent-warm);"></i> Previous Reflections</h5>
+    <!-- Previous Reflections -->
+    <div class="care-card p-4">
+      <h2 class="h5 fw-bold mb-3"><i class="bi bi-journal-bookmark me-2" style="color: var(--brand-primary);"></i>Previous Reflections</h2>
       <div id="previousReflectionsContainer">
         {% if entries %}
           <div id="previousReflectionsList" class="d-flex flex-column gap-3">
             {% for e in entries %}
-            <div class="p-3 rounded-4 card-hover" style="background: rgba(255, 255, 255, 0.025); border: 1px solid var(--card-border);">
-              <div class="d-flex justify-content-between text-muted small mb-2">
-                <span><i class="bi bi-calendar3 me-1"></i> {{ e.created_at.strftime('%B %d, %Y at %H:%M') if e.created_at else '' }}</span>
+            <div class="care-surface-subtle p-3">
+              <div class="d-flex justify-content-between align-items-center text-muted small mb-2 gap-2 flex-wrap">
+                <span><i class="bi bi-calendar3 me-1"></i>{{ e.created_at.strftime('%B %d, %Y at %H:%M') if e.created_at else '' }}</span>
                 {% if e.sentiment_label %}
-                  <span class="pill-badge pill-badge-warm small py-1 px-2">{{ e.sentiment_label }}</span>
+                  <span class="pill-badge pill-badge-warm">{{ e.sentiment_label }}</span>
                 {% endif %}
               </div>
-              <p class="text-light mb-0" style="white-space: pre-wrap; font-size: 0.95rem; line-height: 1.65;">{{ e.content }}</p>
+              <p class="mb-0" style="color: var(--text-primary); white-space: pre-wrap; font-size: 0.94rem; line-height: 1.65;">{{ e.content }}</p>
             </div>
             {% endfor %}
           </div>
         {% else %}
           <div id="previousReflectionsList" class="d-flex flex-column gap-3">
-            <p id="emptyReflectionsMsg" class="text-muted small mb-0">No reflections saved yet. Writing down what is inside you is the first step toward lightness.</p>
+            <p id="emptyReflectionsMsg" class="text-muted small mb-0">No reflections saved yet. Writing down what is on your mind is a gentle first step.</p>
           </div>
         {% endif %}
       </div>
     </div>
   </div>
 
-  <!-- Right Sidebar: Mira Prompts & Science -->
+  <!-- Right Sidebar: Writing Prompts & Science -->
   <div class="col-lg-5 col-xl-4">
     <div class="d-flex flex-column gap-4">
-      <!-- Card 1: Guided Writing Prompts -->
-      <div class="card overflow-hidden card-hover">
-        <div class="img-container-overflow">
-          <img src="{{ url_for('static', filename='img/journal-desk.jpg') }}" alt="Writing Prompts" class="card-img-top-cover">
-        </div>
-        <div class="p-4">
-          <h5 class="fw-bold text-white mb-2"><i class="bi bi-lightbulb text-warning me-2"></i>Reflection Prompts</h5>
-          <p class="text-muted small mb-3">Click any reflection starter to populate your journal entry:</p>
+      <div class="care-card p-4">
+        <h2 class="h6 fw-bold mb-2"><i class="bi bi-lightbulb text-warning me-2"></i>Reflection Prompts</h2>
+        <p class="text-muted small mb-3">Click any prompt to populate your journal editor:</p>
 
-          <div class="d-flex flex-column gap-2">
-            <button type="button" class="btn text-start prompt-click p-3 rounded-4 w-100" data-prompt="Today, one moment that brought me a quiet sense of peace or gratitude was..." style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border); color: var(--text-secondary); transition: var(--transition-smooth);">
-              🌿 <em class="small">"One moment that brought me gratitude today was..."</em>
-            </button>
-            <button type="button" class="btn text-start prompt-click p-3 rounded-4 w-100" data-prompt="What feels heaviest on my heart right now is... and the kindest thing I can tell myself is..." style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border); color: var(--text-secondary); transition: var(--transition-smooth);">
-              💭 <em class="small">"What feels heaviest on my heart right now is..."</em>
-            </button>
-            <button type="button" class="btn text-start prompt-click p-3 rounded-4 w-100" data-prompt="A challenge I encountered recently was... and what it showed me about my inner strength is..." style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border); color: var(--text-secondary); transition: var(--transition-smooth);">
-              🛡️ <em class="small">"A challenge I faced and what it taught me..."</em>
-            </button>
-            <button type="button" class="btn text-start prompt-click p-3 rounded-4 w-100" data-prompt="If I spoke to myself with the gentle compassion I give to those I love, I would say..." style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border); color: var(--text-secondary); transition: var(--transition-smooth);">
-              ❤️ <em class="small">"Speaking to myself with unconditional kindness..."</em>
-            </button>
-          </div>
+        <div class="d-flex flex-column gap-2">
+          <button type="button" class="btn text-start prompt-click p-3 rounded-3 w-100 care-surface-subtle" data-prompt="Today, one moment that brought me a quiet sense of peace or gratitude was...">
+            <i class="bi bi-sun text-warning me-2"></i><em class="small">"One moment that brought me gratitude today was..."</em>
+          </button>
+          <button type="button" class="btn text-start prompt-click p-3 rounded-3 w-100 care-surface-subtle" data-prompt="What feels heaviest on my heart right now is... and the kindest thing I can tell myself is...">
+            <i class="bi bi-chat-square-quote text-info me-2"></i><em class="small">"What feels heaviest on my heart right now is..."</em>
+          </button>
+          <button type="button" class="btn text-start prompt-click p-3 rounded-3 w-100 care-surface-subtle" data-prompt="A challenge I encountered recently was... and what it showed me about my inner strength is...">
+            <i class="bi bi-shield text-success me-2"></i><em class="small">"A challenge I faced and what it taught me..."</em>
+          </button>
+          <button type="button" class="btn text-start prompt-click p-3 rounded-3 w-100 care-surface-subtle" data-prompt="If I spoke to myself with the gentle compassion I give to those I love, I would say...">
+            <i class="bi bi-heart text-danger me-2"></i><em class="small">"Speaking to myself with unconditional kindness..."</em>
+          </button>
         </div>
       </div>
 
-      <!-- Card 2: Neuroscience of Expressive Writing -->
-      <div class="card overflow-hidden card-hover">
-        <div class="img-container-overflow">
-          <img src="{{ url_for('static', filename='img/peaceful-morning.jpg') }}" alt="Mindful Writing" class="card-img-top-cover">
-        </div>
-        <div class="p-4">
-          <h5 class="fw-bold text-white mb-2"><i class="bi bi-brain text-info me-2"></i>Why Journaling Heals</h5>
-          <p class="text-muted small mb-2" style="line-height: 1.6;">
-            Translating diffuse emotional suffering into coherent sentences creates cognitive distance. Research shows expressive journaling calms amygdala reactivity and boosts working memory.
-          </p>
-          <ul class="text-muted small ps-3 mb-0" style="line-height: 1.65;">
-            <li class="mb-1"><strong>Cognitive Distance:</strong> You become the observer of the emotion, not the captive.</li>
-            <li class="mb-1"><strong>Affect Labeling:</strong> Naming emotional distress reduces physiological tension.</li>
-            <li><strong>Safety Safeguard:</strong> Agent 5 verifies tone and prioritizes crisis triage if needed.</li>
-          </ul>
-        </div>
+      <div class="care-card p-4">
+        <h2 class="h6 fw-bold mb-2"><i class="bi bi-cpu text-info me-2"></i>Why Journaling Helps</h2>
+        <p class="text-muted small mb-2" style="line-height: 1.6;">
+          Putting feelings into words creates cognitive distance and reduces emotional overload.
+        </p>
+        <ul class="text-muted small ps-3 mb-0" style="line-height: 1.65;">
+          <li class="mb-1"><strong>Cognitive Distance:</strong> Observe emotions with greater clarity.</li>
+          <li class="mb-1"><strong>Affect Labeling:</strong> Naming tension helps ease physiological stress.</li>
+          <li><strong>Safety Safeguard:</strong> Tone triage prioritizes crisis support if needed.</li>
+        </ul>
       </div>
 
-      <!-- Card 3: Support Contact -->
-      <div class="card p-4 card-hover">
-        <div class="d-flex align-items-center gap-3">
-          <img src="{{ url_for('static', filename='img/support-icon.svg') }}" alt="Crisis Support" width="48" height="48">
-          <div>
-            <h6 class="fw-bold text-white mb-1">Need Immediate Support?</h6>
-            <p class="text-muted small mb-0">Free, confidential 24/7 human crisis support is always available whenever you need it.</p>
-          </div>
-        </div>
+      <div class="care-crisis-strip p-3">
+        <div class="fw-bold text-danger small mb-1"><i class="bi bi-telephone me-1"></i>Need Immediate Support?</div>
+        <p class="small mb-0">Free, confidential 24/7 crisis support: <strong>988</strong> (US/CA) &bull; <strong>14416</strong> (India) &bull; <strong>111</strong> (UK).</p>
       </div>
     </div>
   </div>
@@ -206,16 +167,15 @@
 
 {% block scripts %}
 <script>
-// Prompt click helper
 document.querySelectorAll(".prompt-click").forEach(btn => {
-  btn.addEventListener("click", function() {
+  btn.addEventListener("click", function () {
     const textarea = document.getElementById("journalContent");
     textarea.value = this.getAttribute("data-prompt");
     textarea.focus();
   });
 });
 
-document.getElementById("journalForm").addEventListener("submit", function(e) {
+document.getElementById("journalForm").addEventListener("submit", function (e) {
   e.preventDefault();
   const btn = document.getElementById("saveJournalBtn");
   const textarea = document.getElementById("journalContent");
@@ -223,7 +183,7 @@ document.getElementById("journalForm").addEventListener("submit", function(e) {
   if (!content) return;
 
   btn.disabled = true;
-  btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span> CareAI is analyzing your reflection...`;
+  btn.innerHTML = `<span class="spinner-border spinner-border-sm"></span><span>Analyzing your reflection...</span>`;
 
   fetch("{{ url_for('journal.create_journal') }}", {
     method: "POST",
@@ -236,15 +196,12 @@ document.getElementById("journalForm").addEventListener("submit", function(e) {
   .then(r => r.json())
   .then(data => {
     btn.disabled = false;
-    btn.innerHTML = `<i class="bi bi-save me-1"></i> Save Entry & Analyze Tone`;
+    btn.innerHTML = `<i class="bi bi-save"></i><span>Save Entry &amp; Analyze Tone</span>`;
 
     const card = document.getElementById("journalResultCard");
     card.classList.remove("d-none");
 
-    // Extract structured analysis or fallbacks
     const analysis = data.analysis || {};
-    
-    // 1. Safe Sentiment String Extraction (Never [object Object])
     let sentimentStr = "Reflective";
     if (analysis.sentiment && typeof analysis.sentiment === "string") {
       sentimentStr = analysis.sentiment;
@@ -255,47 +212,35 @@ document.getElementById("journalForm").addEventListener("submit", function(e) {
     } else if (typeof data.sentiment === "string") {
       sentimentStr = data.sentiment;
     }
-    
-    // Normalize string representation
+
     sentimentStr = String(sentimentStr).trim();
     sentimentStr = sentimentStr.charAt(0).toUpperCase() + sentimentStr.slice(1).toLowerCase();
 
-    // Color-coded sentiment styling
     const sBadge = document.getElementById("sentimentBadge");
     sBadge.innerText = sentimentStr;
+    sBadge.className = "pill-badge text-uppercase ";
     if (sentimentStr === "Positive") {
-      sBadge.style.background = "rgba(16, 185, 129, 0.2)";
-      sBadge.style.color = "#34d399";
-      sBadge.style.border = "1px solid rgba(16, 185, 129, 0.4)";
+      sBadge.className += "pill-badge-emerald";
     } else if (sentimentStr === "Distressed" || sentimentStr === "Overwhelmed") {
-      sBadge.style.background = "rgba(244, 63, 94, 0.2)";
-      sBadge.style.color = "#fb7185";
-      sBadge.style.border = "1px solid rgba(244, 63, 94, 0.4)";
+      sBadge.className += "badge-critical";
     } else if (sentimentStr === "Neutral") {
-      sBadge.style.background = "rgba(148, 163, 184, 0.2)";
-      sBadge.style.color = "#cbd5e1";
-      sBadge.style.border = "1px solid rgba(148, 163, 184, 0.4)";
+      sBadge.className += "";
     } else {
-      // Reflective or default
-      sBadge.style.background = "rgba(6, 182, 212, 0.2)";
-      sBadge.style.color = "#22d3ee";
-      sBadge.style.border = "1px solid rgba(6, 182, 212, 0.4)";
+      sBadge.className += "pill-badge-blue";
     }
 
-    // 2. Detected Themes & Emotions Tags
     const emotionsWrapper = document.getElementById("emotionsWrapper");
     const emotionsContainer = document.getElementById("emotionsContainer");
     const emotions = Array.isArray(analysis.emotions) ? analysis.emotions : [];
     if (emotions.length > 0) {
-      emotionsContainer.innerHTML = emotions.map(em => 
-        `<span class="badge rounded-pill px-3 py-1" style="background: rgba(255, 255, 255, 0.08); border: 1px solid var(--card-border); color: #e2e8f0; font-size: 0.8rem;">${escapeHtml(em)}</span>`
+      emotionsContainer.innerHTML = emotions.map(em =>
+        `<span class="pill-badge">${escapeHtml(em)}</span>`
       ).join(" ");
       emotionsWrapper.classList.remove("d-none");
     } else {
       emotionsWrapper.classList.add("d-none");
     }
 
-    // 3. Key Observations
     const obsWrapper = document.getElementById("observationWrapper");
     const obsText = document.getElementById("journalKeyObservation");
     if (analysis.key_observation && analysis.key_observation.trim()) {
@@ -305,11 +250,9 @@ document.getElementById("journalForm").addEventListener("submit", function(e) {
       obsWrapper.classList.add("d-none");
     }
 
-    // 4. Wellbeing Feedback
     const feedbackText = analysis.wellbeing_feedback || data.response || "Your reflection has been safely recorded.";
     document.getElementById("journalAgentResponse").innerText = feedbackText;
 
-    // 5. Gentle Suggestions (Hidden if empty or user opted out of advice)
     const suggWrapper = document.getElementById("journalSuggestionsWrapper");
     const suggList = document.getElementById("journalSuggestionsList");
     const suggestions = Array.isArray(analysis.suggestions) ? analysis.suggestions : [];
@@ -320,7 +263,6 @@ document.getElementById("journalForm").addEventListener("submit", function(e) {
       suggWrapper.classList.add("d-none");
     }
 
-    // 6. Safety Alert Handling
     const sBanner = document.getElementById("journalSafetyBanner");
     const isCrisis = data.priority_override || (data.safety_alert && data.safety_alert.is_urgent) || data.safety_flag;
     if (isCrisis) {
@@ -331,33 +273,28 @@ document.getElementById("journalForm").addEventListener("submit", function(e) {
       sBanner.classList.add("d-none");
     }
 
-    // 7. Dynamically prepend new reflection to Previous Reflections list
     const emptyMsg = document.getElementById("emptyReflectionsMsg");
     if (emptyMsg) emptyMsg.remove();
     const prevList = document.getElementById("previousReflectionsList");
     if (prevList) {
       const newCard = document.createElement("div");
-      newCard.className = "p-3 rounded-4 card-hover";
-      newCard.style.cssText = "background: rgba(255, 255, 255, 0.025); border: 1px solid var(--card-border); animation: fadeIn 0.4s ease;";
+      newCard.className = "care-surface-subtle p-3";
       newCard.innerHTML = `
-        <div class="d-flex justify-content-between text-muted small mb-2">
+        <div class="d-flex justify-content-between align-items-center text-muted small mb-2">
           <span><i class="bi bi-calendar3 me-1"></i> Just now</span>
-          <span class="pill-badge pill-badge-warm small py-1 px-2">${escapeHtml(sentimentStr)}</span>
+          <span class="pill-badge pill-badge-warm">${escapeHtml(sentimentStr)}</span>
         </div>
-        <p class="text-light mb-0" style="white-space: pre-wrap; font-size: 0.95rem; line-height: 1.65;">${escapeHtml(content)}</p>
+        <p class="mb-0" style="color: var(--text-primary); white-space: pre-wrap; font-size: 0.94rem; line-height: 1.65;">${escapeHtml(content)}</p>
       `;
       prevList.insertBefore(newCard, prevList.firstChild);
     }
 
-    // Clear textarea
     textarea.value = "";
-
-    // Smooth scroll to results
     card.scrollIntoView({ behavior: "smooth", block: "nearest" });
   })
   .catch(err => {
     btn.disabled = false;
-    btn.innerHTML = `<i class="bi bi-save me-1"></i> Save Entry & Analyze Tone`;
+    btn.innerHTML = `<i class="bi bi-save"></i><span>Save Entry &amp; Analyze Tone</span>`;
     alert("Error saving journal entry: " + err);
   });
 });

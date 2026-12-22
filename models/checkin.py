@@ -7,9 +7,9 @@ class CheckIn(db.Model):
     __tablename__ = "checkins"
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
-    mood = db.Column(db.Integer, nullable=False)            # 1-5 scale
-    anxiety = db.Column(db.Integer, nullable=False)         # 1-5
-    stress = db.Column(db.Integer, nullable=False)          # 1-5
+    mood = db.Column(db.Integer, nullable=False)            # 1-10 scale
+    anxiety = db.Column(db.Integer, nullable=False)         # 1-10 scale
+    stress = db.Column(db.Integer, nullable=False)          # 1-10 scale
     sleep_quality = db.Column(db.Integer, nullable=False)  # 1-10
     isolation_score = db.Column(db.Integer, nullable=False)  # 1-10
     distress_score = db.Column(db.Float, nullable=True)     # 0.0 - 1.0

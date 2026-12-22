@@ -70,6 +70,16 @@ def clear_history():
     try:
         deleted_count = ChatMessage.query.filter_by(user_id=current_user.id).delete()
         db.session.commit()
+        from services.privacy import log_audit
+        log_audit(
+            actor_id=current_user.id,
+            subject_id=current_user.id,
+            action="chat_clear",
+            resource_type="chat_history",
+            purpose="User cleared full conversation history",
+            result="success",
+            details=f"deleted={deleted_count}",
+        )
         logger.info(f"Cleared {deleted_count} messages for user {current_user.id}")
         return jsonify({"success": True, "message": "Conversation history cleared."}), 200
     except Exception as e:
@@ -85,34 +95,50 @@ def chat():
     if not data or "message" not in data or not str(data["message"]).strip():
         return jsonify({"error": "Message cannot be empty"}), 400
 
-    user_msg = str(data["message"]).strip()
+    from services.guardrails import validate_input, MAX_CHAT_LENGTH
+    iv = validate_input(str(data["message"]), max_length=MAX_CHAT_LENGTH)
+    if not iv["valid"]:
+        return jsonify({"error": iv["reason"]}), 400
 
-    # 1. Retrieve persistent conversation history for context-aware multi-turn continuity
-    client_history = data.get("history", [])
-    formatted_messages = []
+    user_msg = iv["cleaned_text"]
+    input_modality = str(data.get("input_modality", "text")).strip().lower()
+    if input_modality not in ("text", "voice"):
+        input_modality = "text"
+    req_lang = str(data.get("language_code", "auto")).strip().lower()
+    speech_provider = str(data.get("speech_provider", "")).strip()[:32] or None
+    transcription_ms = data.get("transcription_ms")
 
-    # If client passed active session history, prioritize it
-    if isinstance(client_history, list) and client_history:
-        for h in client_history[-10:]:
-            if isinstance(h, dict) and h.get("content"):
-                role = h.get("role", "user")
-                if role in ("user", "assistant"):
-                    formatted_messages.append({"role": role, "content": str(h["content"]).strip()})
+    if input_modality == "voice":
+        from services.privacy import has_consent
+        if not has_consent(current_user.id, "voice_processing"):
+            return jsonify({"error": "Voice processing consent is required for voice-transcribed input. Please enable it in Privacy & Data Controls or use text chat."}), 403
+
+    from services.speech import detect_language, SUPPORTED_LANGUAGES
+    if req_lang in SUPPORTED_LANGUAGES:
+        resolved_lang = req_lang
     else:
-        # Otherwise, load recent persistent conversation history from the database
-        try:
-            recent_db_msgs = (
-                ChatMessage.query.filter_by(user_id=current_user.id)
-                .order_by(ChatMessage.timestamp.desc())
-                .limit(10)
-                .all()
-            )
-            recent_db_msgs.reverse()
-            for msg in recent_db_msgs:
-                if msg.role in ("user", "assistant") and msg.content:
-                    formatted_messages.append({"role": msg.role, "content": msg.content})
-        except Exception as e:
-            logger.warning(f"Could not load past DB messages for context: {e}")
+        det = detect_language(user_msg)
+        resolved_lang = det["language"] if det["language"] in SUPPORTED_LANGUAGES else "en"
+
+    # 1. Load authenticated, server-side conversation history within short-term token/turn budget
+    formatted_messages = []
+    try:
+        recent_db_msgs = (
+            ChatMessage.query.filter_by(user_id=current_user.id)
+            .order_by(ChatMessage.timestamp.desc())
+            .limit(12)
+            .all()
+        )
+        recent_db_msgs.reverse()
+        raw_turns = [
+            {"role": msg.role, "content": msg.content}
+            for msg in recent_db_msgs
+            if msg.role in ("user", "assistant") and msg.content
+        ]
+        from services.memory import select_short_term_history
+        formatted_messages = select_short_term_history(raw_turns, max_turns=8, max_chars=6000)
+    except Exception as e:
+        logger.warning(f"Could not load past DB messages for context: {e}")
 
     # Append the new user message to the conversational context
     formatted_messages.append({"role": "user", "content": user_msg})
@@ -125,7 +151,11 @@ def chat():
         content=user_msg,
         distress_score=distress_signal.get("distress_score") if distress_signal else None,
         sentiment=distress_signal.get("sentiment") if distress_signal else None,
-        detected_emotions=distress_signal.get("detected_emotions") if distress_signal else None
+        detected_emotions=distress_signal.get("detected_emotions") if distress_signal else None,
+        input_modality=input_modality,
+        language_code=resolved_lang,
+        speech_provider=speech_provider,
+        transcription_ms=float(transcription_ms) if transcription_ms is not None else None,
     )
     try:
         db.session.add(user_chat_record)
@@ -160,7 +190,9 @@ def chat():
         user_id=current_user.id,
         user_name=current_user.username,
         messages=formatted_messages,
-        current_checkin=checkin_dict
+        current_checkin=checkin_dict,
+        preferred_language=resolved_lang,
+        input_modality=input_modality,
     )
 
     reply_content = agent_result.get("response", "I am here to support you.")
@@ -171,7 +203,9 @@ def chat():
         user_id=current_user.id,
         role="assistant",
         content=reply_content,
-        is_safety_override=is_safety_override
+        is_safety_override=is_safety_override,
+        input_modality="text",
+        language_code=resolved_lang,
     )
     try:
         db.session.add(assistant_chat_record)
@@ -181,6 +215,44 @@ def chat():
         logger.error(f"Error persisting assistant chat message: {e}", exc_info=True)
 
     ai_meta = agent_result.get("ai_metadata") or {}
+    rag_items = [
+        {
+            "chunk_id": r.get("chunk_id"),
+            "title": r.get("title") or r.get("topic"),
+            "topic": r.get("topic"),
+            "source": r.get("source"),
+            "source_organization": r.get("source_organization", "CareAI Curated Knowledge Base"),
+            "source_url": r.get("source_url"),
+            "category": r.get("category"),
+            "retrieval_method": r.get("retrieval_method", "hybrid_reranked"),
+            "relevance_score": r.get("relevance_score"),
+            "text": r.get("text")[:180] + ("..." if len(r.get("text", "")) > 180 else ""),
+        }
+        for r in (agent_result.get("rag_context") or [])
+        if isinstance(r, dict) and r.get("text")
+    ]
+    memory_refs = [
+        {
+            "memory_id": m.get("memory_id"),
+            "category": m.get("category"),
+            "source_type": m.get("source_type"),
+            "relevance_score": m.get("relevance_score"),
+            "reason": m.get("reason"),
+        }
+        for m in (agent_result.get("memory_context") or [])
+        if isinstance(m, dict)
+    ]
+    agent_activity = {
+        "request_id": agent_result.get("request_id"),
+        "intent": agent_result.get("intent"),
+        "selected_agents": agent_result.get("selected_agents") or [],
+        "completed_agents": agent_result.get("completed_agents") or [],
+        "skipped_agents": agent_result.get("skipped_agents") or [],
+        "failed_agents": agent_result.get("failed_agents") or [],
+        "total_duration_ms": agent_result.get("total_duration_ms", 0.0),
+        "memory_status": agent_result.get("memory_retrieval_status", "disabled"),
+        "trace": agent_result.get("execution_trace") or [],
+    }
     return jsonify({
         "response": reply_content,
         "priority_override": is_safety_override,
@@ -192,9 +264,115 @@ def chat():
         "fallback_reason": ai_meta.get("fallback_reason"),
         "safety_alert": agent_result.get("safety_alert") or {},
         "recommendations": agent_result.get("recommendations") or [],
-        "rag_context": [
-            {"topic": r.get("topic"), "text": r.get("text")[:150] + "..."}
-            for r in (agent_result.get("rag_context") or [])
-            if isinstance(r, dict) and r.get("text")
-        ]
+        "rag_context": rag_items,
+        "memory_references": memory_refs,
+        "agent_activity": agent_activity,
+        "language_code": resolved_lang,
+        "input_modality": input_modality,
     }), 200
+
+
+@chat_bp.route("/api/voice/capabilities", methods=["GET"])
+@login_required
+def voice_capabilities():
+    from services.speech import speech_service
+    from services.privacy import has_consent
+    caps = speech_service.get_capabilities()
+    caps["consents"] = {
+        "voice_processing": has_consent(current_user.id, "voice_processing"),
+        "external_speech_disclosure": has_consent(current_user.id, "external_speech_disclosure"),
+        "voice_audio_retention": False,
+    }
+    return jsonify(caps), 200
+
+
+@chat_bp.route("/api/voice/preferences", methods=["GET", "POST"])
+@login_required
+def voice_preferences():
+    from models.voice import VoicePreference
+    from services.speech import SUPPORTED_LANGUAGES
+    pref = VoicePreference.query.filter_by(user_id=current_user.id).first()
+    if request.method == "GET":
+        if not pref:
+            return jsonify({
+                "preferred_language": "en",
+                "auto_detect_language": True,
+                "auto_play_tts": False,
+                "playback_speed": 1.0,
+                "speech_provider": "browser_webspeech",
+            }), 200
+        return jsonify(pref.to_dict()), 200
+
+    data = request.get_json() or {}
+    if not pref:
+        pref = VoicePreference(user_id=current_user.id)
+        db.session.add(pref)
+    lang = str(data.get("preferred_language", pref.preferred_language or "en")).strip().lower()
+    if lang in SUPPORTED_LANGUAGES:
+        pref.preferred_language = lang
+    if "auto_detect_language" in data:
+        pref.auto_detect_language = bool(data["auto_detect_language"])
+    if "auto_play_tts" in data:
+        pref.auto_play_tts = bool(data["auto_play_tts"])
+    if "playback_speed" in data:
+        try:
+            pref.playback_speed = max(0.75, min(float(data["playback_speed"]), 1.5))
+        except (TypeError, ValueError):
+            pass
+    if "speech_provider" in data and str(data["speech_provider"]) in ("browser_webspeech", "local_whisper"):
+        pref.speech_provider = str(data["speech_provider"])
+    db.session.commit()
+    return jsonify({"success": True, "preferences": pref.to_dict()}), 200
+
+
+@chat_bp.route("/api/voice/transcribe", methods=["POST"])
+@login_required
+def voice_transcribe():
+    from services.privacy import has_consent, log_audit
+    from services.speech import speech_service
+
+    if not has_consent(current_user.id, "voice_processing"):
+        return jsonify({"error": "Voice processing consent is required."}), 403
+
+    audio_file = request.files.get("audio")
+    if not audio_file:
+        return jsonify({"error": "No audio file uploaded."}), 400
+
+    audio_bytes = audio_file.read()
+    language = str(request.form.get("language", "en")).strip().lower()
+    provider = str(request.form.get("provider", "local_whisper")).strip().lower()
+    duration = request.form.get("duration_seconds")
+
+    res = speech_service.transcribe_audio(
+        audio_bytes=audio_bytes,
+        filename=audio_file.filename or "recording.webm",
+        language=language,
+        duration_seconds=duration,
+        provider=provider,
+    )
+    log_audit(
+        actor_id=current_user.id,
+        subject_id=current_user.id,
+        action="voice_transcribe",
+        resource_type="voice_input",
+        purpose=f"Ephemeral STT ({provider}, lang={language})",
+        result="success" if res.get("success") else "failed",
+    )
+    status_code = 200 if res.get("success") else 400
+    return jsonify(res), status_code
+
+
+@chat_bp.route("/api/voice/tts", methods=["POST"])
+@login_required
+def voice_tts():
+    from services.speech import speech_service
+    data = request.get_json() or {}
+    payload = speech_service.prepare_tts_payload(
+        validated_text=str(data.get("text", "")),
+        language=str(data.get("language", "en")),
+        validation_passed=bool(data.get("validation_passed", True)),
+        speed=float(data.get("speed", 1.0) or 1.0),
+    )
+    if not payload.get("allowed"):
+        return jsonify(payload), 400
+    return jsonify(payload), 200

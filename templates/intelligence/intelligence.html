@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+{% block title %}Wellbeing Intelligence – CareAI Wellbeing Platform{% endblock %}
+{% block page_heading %}Personal Wellbeing Intelligence{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Header & Time Range Controls -->
+  <div class="col-12">
+    <div class="care-card p-4">
+      <div class="row align-items-center g-3">
+        <div class="col-lg-8">
+          <div class="pill-badge pill-badge-warm mb-2">
+            <i class="bi bi-stars"></i> Explainable Wellbeing Analytics (Non-Diagnostic)
+          </div>
+          <h1 class="h4 fw-bold mb-1">Personal Wellbeing Intelligence</h1>
+          <p class="text-muted small mb-0">
+            Personal baseline modeling, weekly and monthly summaries, emotional pattern timelines, and transparent <em>Why This Insight?</em> explanations.
+          </p>
+        </div>
+        <div class="col-lg-4 d-flex flex-wrap gap-2 justify-content-lg-end">
+          <select id="intelDaysSelect" aria-label="Observation window" class="form-select form-select-sm" style="width: auto;">
+            <option value="7" {% if days == 7 %}selected{% endif %}>7 Days</option>
+            <option value="30" {% if days == 30 %}selected{% endif %}>30 Days</option>
+            <option value="90" {% if days == 90 %}selected{% endif %}>90 Days</option>
+          </select>
+          <a href="{{ url_for('privacy.privacy_centre') }}" class="care-btn-secondary btn-sm" style="min-height: 36px; padding: 0.35rem 0.9rem;">
+            <i class="bi bi-shield-lock"></i> Manage Consent
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Consent & Data Completeness Strip -->
+  {% set an = intel.analytics %}
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="care-card p-3 h-100">
+      <div class="text-muted small text-uppercase fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.04em;">Days Observed</div>
+      <div class="h3 fw-bold mt-1 mb-1 tabular-nums" style="color: var(--text-primary);">{{ an.days_observed }}</div>
+      <div class="small text-muted">7d completeness: {{ (an.completeness_7d * 100)|int }}%</div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="care-card p-3 h-100">
+      <div class="text-muted small text-uppercase fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.04em;">7-Day Mood / Stress</div>
+      <div class="h3 fw-bold mt-1 mb-1 tabular-nums" style="color: var(--brand-primary);">
+        {{ an.rolling_7d.mood if an.rolling_7d.mood is defined else 'N/A' }} / {{ an.rolling_7d.stress if an.rolling_7d.stress is defined else 'N/A' }}
+      </div>
+      <div class="small text-muted">Scale: 1–10 (missing days excluded)</div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="care-card p-3 h-100">
+      <div class="text-muted small text-uppercase fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.04em;">Personal Baseline</div>
+      <div class="h5 fw-bold mt-1 mb-1 {% if intel.baseline.status == 'ready' %}text-success{% else %}text-warning{% endif %}">
+        {% if intel.baseline.status == 'ready' %}
+          {{ 'Preliminary (5–13d)' if intel.baseline.baseline_quality == 'preliminary' else 'Established (≥ 14d)' }}
+        {% else %}
+          Insufficient Data
+        {% endif %}
+      </div>
+      <div class="small text-muted">Median &amp; MAD robust statistics</div>
+    </div>
+  </div>
+  <div class="col-12 col-sm-6 col-lg-3">
+    <div class="care-card p-3 h-100">
+      <div class="text-muted small text-uppercase fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.04em;">Analytics Consent</div>
+      <div class="h5 fw-bold mt-1 mb-1 {% if intel.consents.wellbeing_analytics %}text-success{% else %}text-warning{% endif %}">
+        {{ 'Granted' if intel.consents.wellbeing_analytics else 'Disabled' }}
+      </div>
+      <div class="small text-muted">Journals: {{ 'On' if intel.consents.journal_analysis else 'Off' }} &bull; Chat: {{ 'On' if intel.consents.chat_analysis else 'Off' }}</div>
+    </div>
+  </div>
+
+  <!-- Trend Chart -->
+  <div class="col-lg-7">
+    <div class="care-card p-4 h-100">
+      <h2 class="h5 fw-bold mb-3"><i class="bi bi-graph-up me-2" style="color: var(--brand-primary);"></i>Daily Indicator Trends</h2>
+      {% if intel.daily_series %}
+      <div style="position: relative; height: 300px;">
+        <canvas id="intelTrendChart"></canvas>
+      </div>
+      {% else %}
+      <div class="care-surface-subtle p-5 text-center text-muted small" style="border-style: dashed;">
+        No check-in history available yet. Submit your first daily check-in to build your personal trend chart.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Explainable AI Insights -->
+  <div class="col-lg-5">
+    <div class="care-card p-4 h-100">
+      <h2 class="h5 fw-bold mb-3"><i class="bi bi-lightbulb text-warning me-2"></i>Explainable Weekly Insights</h2>
+      <div class="d-flex flex-column gap-3">
+        {% for ins in intel.insights %}
+        <div class="care-surface-subtle p-3">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div class="fw-semibold" style="color: var(--text-primary);">{{ ins.title }}</div>
+            <span class="pill-badge pill-badge-blue py-0 px-2" style="font-size: 0.7rem;">{{ ins.explanation.evidence_sufficiency|replace('_',' ') }}</span>
+          </div>
+          <p class="small text-muted mt-1 mb-2">{{ ins.summary }}</p>
+
+          <button class="btn btn-link btn-sm p-0 text-decoration-none fw-medium" style="color: var(--brand-primary);" type="button" data-bs-toggle="collapse" data-bs-target="#why_{{ loop.index }}">
+            <i class="bi bi-question-circle me-1"></i>Why This Insight?
+          </button>
+          <div class="collapse mt-2" id="why_{{ loop.index }}">
+            <div class="p-2 rounded-3 small text-muted" style="background: var(--bg-surface); border: 1px solid var(--border-subtle); font-size: 0.76rem;">
+              <div><strong>Period:</strong> {{ ins.explanation.observation_period }}</div>
+              <div><strong>Observations:</strong> {{ ins.explanation.observation_count }} &bull; <strong>Sources:</strong> {{ ins.explanation.data_sources|join(', ') }}</div>
+              <div><strong>Method:</strong> {{ ins.explanation.calculation_method }}</div>
+              <div><strong>Agents Executed:</strong> {{ ins.explanation.contributing_agents|join(', ') }}</div>
+              <div><strong>Limitations:</strong> {{ ins.explanation.limitations }}</div>
+            </div>
+          </div>
+          {% if ins.id %}
+          <div class="mt-2 d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2 py-0 insight-fb-btn" data-id="{{ ins.id }}" data-fb="useful" style="font-size: 0.74rem;">Useful</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0 insight-fb-btn" data-id="{{ ins.id }}" data-fb="not_useful" style="font-size: 0.74rem;">Not Useful</button>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Recurring Themes & Observational Associations -->
+  <div class="col-lg-6">
+    <div class="care-card p-4 h-100">
+      <h2 class="h5 fw-bold mb-2"><i class="bi bi-tags text-warning me-2"></i>Recurring Emotional Themes</h2>
+      <p class="text-muted small mb-3">Candidate themes require your confirmation before being treated as confirmed patterns.</p>
+      {% if intel.themes %}
+      <div class="d-flex flex-column gap-2">
+        {% for t in intel.themes %}
+        <div class="care-surface-subtle p-3 d-flex justify-content-between align-items-center gap-2 theme-row" data-id="{{ t.id }}">
+          <div>
+            <span class="fw-semibold" style="color: var(--text-primary);">{{ t.theme_label }}</span>
+            <span class="pill-badge ms-2 py-0 px-2" style="font-size: 0.7rem;">{{ t.status }}</span>
+            <div class="text-muted small">Mentions: {{ t.occurrence_count }} &bull; Source: {{ t.source_type }}</div>
+          </div>
+          <div class="d-flex gap-1">
+            <button type="button" class="btn btn-sm btn-outline-success rounded-pill theme-act-btn" data-id="{{ t.id }}" data-action="confirm">Confirm</button>
+            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill theme-act-btn" data-id="{{ t.id }}" data-action="reject">Reject</button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="care-surface-subtle p-4 text-center text-muted small" style="border-style: dashed;">
+        No themes detected (or optional journal/conversation analysis consent is disabled).
+      </div>
+      {% endif %}
+
+      <hr class="my-4" style="border-color: var(--border-subtle);">
+      <h3 class="h6 fw-bold mb-2">Possible Observational Associations</h3>
+      {% if intel.associations %}
+        {% for a in intel.associations %}
+        <div class="care-surface-subtle p-2 px-3 mb-2 small">
+          <strong style="color: var(--brand-primary);">{{ a.pair }}</strong> (r={{ a.pearson_r }}, rho={{ a.spearman_rho }}, n={{ a.n_days }}d)<br/>
+          <span class="text-muted">{{ a.note }}</span>
+        </div>
+        {% endfor %}
+      {% else %}
+      <div class="text-muted small">Requires <code>wellbeing_analytics</code> consent and at least 5 paired check-in days.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Unified Emotional Timeline -->
+  <div class="col-lg-6">
+    <div class="care-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h2 class="h5 fw-bold mb-0"><i class="bi bi-calendar3 me-2" style="color: var(--brand-primary);"></i>Unified Emotional Timeline</h2>
+        <select id="timelineSourceFilter" aria-label="Filter timeline source" class="form-select form-select-sm" style="width: auto;">
+          <option value="all">All Consented Sources</option>
+          <option value="checkin">Check-Ins</option>
+          <option value="journal">Journals</option>
+          <option value="chat">Chat Signals</option>
+        </select>
+      </div>
+      <div id="timelineContainer" class="d-flex flex-column gap-2" style="max-height: 360px; overflow-y: auto;">
+        {% if timeline %}
+          {% for ev in timeline %}
+          <div class="care-surface-subtle p-3 small">
+            <div class="d-flex justify-content-between text-muted" style="font-size: 0.72rem;">
+              <span class="text-uppercase fw-semibold" style="color: var(--brand-primary);">{{ ev.source }}</span>
+              <span>{{ ev.timestamp[:16] }}</span>
+            </div>
+            <div class="fw-semibold mt-1" style="color: var(--text-primary);">{{ ev.title }}</div>
+            <div class="text-muted">{{ ev.summary }}</div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="care-surface-subtle p-4 text-center text-muted small" style="border-style: dashed;">
+            No timeline events available for the selected range.
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById("intelDaysSelect").addEventListener("change", function () {
+  window.location.href = `{{ url_for('intelligence.intelligence_page') }}?days=${encodeURIComponent(this.value)}`;
+});
+
+document.querySelectorAll(".theme-act-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    fetch(`/api/intelligence/themes/${btn.dataset.id}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+      body: JSON.stringify({ action: btn.dataset.action })
+    }).then(() => window.location.reload());
+  });
+});
+
+document.querySelectorAll(".insight-fb-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    fetch(`/api/intelligence/insights/${btn.dataset.id}/feedback`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+      body: JSON.stringify({ feedback: btn.dataset.fb })
+    }).then(() => { btn.textContent = "Saved"; btn.disabled = true; });
+  });
+});
+
+document.getElementById("timelineSourceFilter").addEventListener("change", function () {
+  fetch(`/api/intelligence/timeline?days={{ days }}&source=${encodeURIComponent(this.value)}`)
+    .then(r => r.json())
+    .then(d => {
+      const box = document.getElementById("timelineContainer");
+      const evs = d.events || [];
+      if (!evs.length) {
+        box.innerHTML = `<div class="care-surface-subtle p-4 text-center text-muted small" style="border-style: dashed;">No events match this filter.</div>`;
+        return;
+      }
+      box.innerHTML = evs.map(ev => `
+        <div class="care-surface-subtle p-3 small">
+          <div class="d-flex justify-content-between text-muted" style="font-size: 0.72rem;">
+            <span class="text-uppercase fw-semibold" style="color: var(--brand-primary);">${ev.source}</span>
+            <span>${(ev.timestamp || "").slice(0, 16)}</span>
+          </div>
+          <div class="fw-semibold mt-1" style="color: var(--text-primary);">${ev.title}</div>
+          <div class="text-muted">${ev.summary}</div>
+        </div>
+      `).join("");
+    });
+});
+
+{% if intel.daily_series %}
+(function () {
+  const theme = window.CareAITheme ? window.CareAITheme.getChartColors() : {
+    grid: "rgba(15, 23, 42, 0.06)",
+    tick: "#64748b",
+    legend: "#334155"
+  };
+  new Chart(document.getElementById("intelTrendChart"), {
+    type: "line",
+    data: {
+      labels: {{ intel.daily_series | map(attribute='date') | list | tojson }},
+      datasets: [
+        { label: "Mood", data: {{ intel.daily_series | map(attribute='mood') | list | tojson }}, borderColor: "#059669", tension: 0.35, pointRadius: 4 },
+        { label: "Stress", data: {{ intel.daily_series | map(attribute='stress') | list | tojson }}, borderColor: "#dc2626", tension: 0.35, pointRadius: 4 },
+        { label: "Sleep", data: {{ intel.daily_series | map(attribute='sleep_quality') | list | tojson }}, borderColor: "#2563eb", tension: 0.35, pointRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: { min: 1, max: 10, grid: { color: theme.grid }, ticks: { color: theme.tick } },
+        x: { grid: { color: theme.grid }, ticks: { color: theme.tick } }
+      },
+      plugins: {
+        legend: { labels: { color: theme.legend, usePointStyle: true, boxWidth: 10 } }
+      }
+    }
+  });
+})();
+{% endif %}
+</script>
+{% endblock %}

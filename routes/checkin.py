@@ -40,6 +40,16 @@ def create_checkin():
     except (ValueError, TypeError):
         return jsonify({"error": "Invalid metric values. Must be integers between 1 and 10."}), 400
 
+    for name, val in [
+        ("mood", mood),
+        ("anxiety", anxiety),
+        ("stress", stress),
+        ("sleep_quality", sleep_quality),
+        ("isolation_score", isolation_score),
+    ]:
+        if val < 1 or val > 10:
+            return jsonify({"error": f"Invalid {name} value ({val}). Must be an integer between 1 and 10."}), 400
+
     # Calculate deterministic distress score
     score, level, breakdown = calculate_distress_score(mood, anxiety, stress, isolation_score, sleep_quality)
 
@@ -71,53 +81,43 @@ def create_checkin():
         }
     )
 
-    # Build genuine multi-agent evaluation summary from actual agent outputs
+    # Build genuine runtime multi-agent evaluation summary from actual LangGraph execution trace
     trend_info = agent_result.get("trend_analysis", {})
     recs = agent_result.get("recommendations", [])
     is_override = agent_result.get("priority_override", False)
     safety_info = agent_result.get("safety_alert", {})
+    raw_trace = agent_result.get("execution_trace", [])
+    completed_agents = agent_result.get("completed_agents", [])
+    failed_agents = agent_result.get("failed_agents", [])
+    skipped_agents = agent_result.get("skipped_agents", [])
 
     eval_trace = [
         {
-            "agent": "Orchestrator Agent",
-            "status": "success",
-            "contribution": "Coordinated LangGraph workflow state, initialized execution nodes, and managed shared memory."
-        },
-        {
-            "agent": "Distress Analysis Agent",
-            "status": "success",
-            "contribution": f"Computed calibrated distress score of {score:.2f} ({level.capitalize()}) across 5 validated psychological indicators."
-        },
-        {
-            "agent": "Safety Agent",
-            "status": "success",
-            "contribution": "Emergency threshold & lexical risk evaluation: " + (
-                f"Urgent safety alert triggered ({safety_info.get('flag_reason', 'Threshold exceeded')})." if is_override
-                else "Cleared safe (no self-harm, emergency, or acute crisis markers detected)."
-            )
-        },
-        {
-            "agent": "Monitoring Agent",
-            "status": "success",
-            "contribution": f"Longitudinal trend computed as '{trend_info.get('trend', 'stable').replace('_', ' ').title()}' (regression slope: {trend_info.get('slope', 0.0)})."
-        },
-        {
-            "agent": "Recommendation Agent",
-            "status": "success",
-            "contribution": f"Matched {len(recs)} evidence-based coping exercise{'s' if len(recs) != 1 else ''} grounded in your specific indicators."
+            "agent": item.get("agent_name", "Agent"),
+            "status": item.get("status", "completed"),
+            "duration_ms": item.get("duration_ms", 0.0),
+            "contribution": item.get("summary", ""),
+            "validation_status": item.get("validation_status", "valid"),
         }
+        for item in raw_trace
     ]
 
     multi_agent_eval = {
         "status": "completed",
+        "request_id": agent_result.get("request_id"),
+        "intent": agent_result.get("intent", "checkin_analysis"),
         "total_agents": len(eval_trace),
-        "successful_agents": len(eval_trace),
+        "successful_agents": len([t for t in eval_trace if t["status"] == "completed"]),
+        "completed_agents": completed_agents,
+        "skipped_agents": skipped_agents,
+        "failed_agents": failed_agents,
+        "total_duration_ms": agent_result.get("total_duration_ms", 0.0),
         "trace": eval_trace,
         "distress_score": score,
         "distress_level": level,
         "trajectory": trend_info.get("trend", "stable"),
         "slope": trend_info.get("slope", 0.0),
-        "exercises_count": len(recs)
+        "exercises_count": len(recs),
     }
 
     return jsonify({
@@ -131,7 +131,8 @@ def create_checkin():
         "safety_alert": safety_info,
         "priority_override": is_override,
         "response": agent_result.get("response", ""),
-        "multi_agent_evaluation": multi_agent_eval
+        "multi_agent_evaluation": multi_agent_eval,
+        "agent_activity": multi_agent_eval,
     }), 201
 
 @checkin_bp.route("/api/checkins", methods=["GET"])

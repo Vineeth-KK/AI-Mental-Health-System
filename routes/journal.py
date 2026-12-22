@@ -34,7 +34,12 @@ def create_journal():
     if not data or "content" not in data or not str(data["content"]).strip():
         return jsonify({"error": "Content cannot be empty"}), 400
 
-    content = str(data["content"]).strip()
+    from services.guardrails import validate_input, MAX_JOURNAL_LENGTH
+    iv = validate_input(str(data["content"]), max_length=MAX_JOURNAL_LENGTH)
+    if not iv["valid"]:
+        return jsonify({"error": iv["reason"]}), 400
+
+    content = iv["cleaned_text"]
     entry = JournalEntry(user_id=current_user.id, content=content)
     db.session.add(entry)
     db.session.commit()
@@ -68,7 +73,17 @@ def create_journal():
         "safety_alert": agent_result.get("safety_alert", {}),
         "priority_override": agent_result.get("priority_override", False),
         "recommendations": agent_result.get("recommendations", []),
-        "response": response_text
+        "response": response_text,
+        "agent_activity": {
+            "request_id": agent_result.get("request_id"),
+            "intent": agent_result.get("intent"),
+            "selected_agents": agent_result.get("selected_agents") or [],
+            "completed_agents": agent_result.get("completed_agents") or [],
+            "skipped_agents": agent_result.get("skipped_agents") or [],
+            "failed_agents": agent_result.get("failed_agents") or [],
+            "total_duration_ms": agent_result.get("total_duration_ms", 0.0),
+            "trace": agent_result.get("execution_trace") or [],
+        },
     }), 201
 
 @journal_bp.route("/api/journals", methods=["GET"])

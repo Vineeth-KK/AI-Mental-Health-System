@@ -6,6 +6,7 @@ Integrates directly with local Ollama LLM (llama3.2) on RTX 3070 Ti with a struc
 backed by an intelligent, context-aware local fallback engine.
 """
 
+import os
 import re
 import json
 import logging
@@ -261,7 +262,9 @@ def analyze_journal_entry(
     ml_classification: Optional[Dict[str, Any]] = None,
     recommendations: Optional[List[Dict[str, Any]]] = None,
     ollama_model: str = "llama3.2",
-    ollama_host: str = "http://127.0.0.1:11434"
+    ollama_host: str = "http://127.0.0.1:11434",
+    request_id: Optional[str] = None,
+    user_id: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Analyzes personal journal entries using Ollama LLM with intelligent fallback."""
     if not journal_text or not journal_text.strip():
@@ -295,7 +298,10 @@ def analyze_journal_entry(
         json_mode=True,
         temperature=0.5,
         override_model=ollama_model if (ollama_model and ollama_model != "llama3.2") else None,
-        override_base_url=ollama_host if (ollama_host and ollama_host != "http://127.0.0.1:11434") else None
+        override_base_url=ollama_host if (ollama_host and ollama_host != "http://127.0.0.1:11434") else None,
+        task_type="reflection",
+        request_id=request_id,
+        user_id=user_id,
     )
 
     if not ai_resp.is_fallback:
@@ -382,7 +388,9 @@ def journal_agent_node(state: AgentState) -> Dict[str, Any]:
         ml_classification=ml_classification,
         recommendations=recommendations,
         ollama_model=model,
-        ollama_host=host
+        ollama_host=host,
+        request_id=state.get("request_id"),
+        user_id=state.get("user_id"),
     )
 
     return {

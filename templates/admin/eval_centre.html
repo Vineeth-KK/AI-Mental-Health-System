@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block title %}AI Evaluation Centre – CareAI Wellbeing Platform{% endblock %}
+{% block page_heading %}AI Evaluation &amp; Reliability Centre{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Header & Controls -->
+  <div class="col-12">
+    <div class="care-card p-4">
+      <div class="row align-items-center g-3">
+        <div class="col-lg-8">
+          <div class="pill-badge pill-badge-blue mb-2">
+            <i class="bi bi-speedometer2"></i> Admin-Only Telemetry &amp; Synthetic Evaluation
+          </div>
+          <h1 class="h4 fw-bold mb-1">AI Evaluation &amp; Reliability Centre</h1>
+          <p class="text-muted small mb-0">
+            Live runtime measurements from <code>AgentTrace</code>, <code>LlmMetric</code>, and <code>RetrievalMetric</code> alongside manually triggered synthetic RAG &amp; safety benchmarks. No private user conversations are exposed.
+          </p>
+        </div>
+        <div class="col-lg-4 d-flex flex-wrap gap-2 justify-content-lg-end">
+          <select id="windowSelect" aria-label="Telemetry time window" class="form-select form-select-sm" style="width: auto;">
+            <option value="24h" {% if window == '24h' %}selected{% endif %}>Last 24h</option>
+            <option value="7d" {% if window == '7d' %}selected{% endif %}>Last 7 Days</option>
+            <option value="30d" {% if window == '30d' %}selected{% endif %}>Last 30 Days</option>
+            <option value="all" {% if window == 'all' %}selected{% endif %}>All Time</option>
+          </select>
+          <button type="button" id="runEvalBtn" class="care-btn-primary btn-sm" style="min-height: 36px;">
+            <i class="bi bi-play-circle"></i>
+            <span>Run Synthetic Eval</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 d-none" id="evalAlertBox">
+    <div id="evalAlertInner" class="alert mb-0"></div>
+  </div>
+
+  <!-- A. Measured Telemetry Overview Cards -->
+  {% set ov = telemetry.overview %}
+  <div class="col-6 col-md-3">
+    <div class="care-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <span class="text-muted small text-uppercase fw-semibold" style="font-size: 0.7rem;">Total AI Requests</span>
+        <span class="pill-badge py-0 px-2" style="font-size: 0.65rem;">Measured</span>
+      </div>
+      <div class="h3 fw-bold mt-2 mb-1 tabular-nums" style="color: var(--text-primary);">{{ ov.total_requests if ov.total_requests else '0' }}</div>
+      <div class="small text-muted">Success Rate: {{ (ov.success_rate_pct ~ '%') if ov.success_rate_pct is not none else 'No Data Available' }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="care-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <span class="text-muted small text-uppercase fw-semibold" style="font-size: 0.7rem;">Latency (Avg / P95)</span>
+        <span class="pill-badge py-0 px-2" style="font-size: 0.65rem;">Measured</span>
+      </div>
+      <div class="h4 fw-bold mt-2 mb-1 tabular-nums" style="color: var(--brand-primary);">{{ (ov.avg_latency_ms ~ ' ms') if ov.avg_latency_ms is not none else 'No Data Available' }}</div>
+      <div class="small text-muted">P95: {{ (ov.p95_latency_ms ~ ' ms') if ov.p95_latency_ms is not none else 'N/A' }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="care-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <span class="text-muted small text-uppercase fw-semibold" style="font-size: 0.7rem;">LLM Calls &amp; Fallbacks</span>
+        <span class="pill-badge py-0 px-2" style="font-size: 0.65rem;">Measured</span>
+      </div>
+      <div class="h3 fw-bold mt-2 mb-1 tabular-nums" style="color: var(--text-primary);">{{ ov.total_llm_calls }}</div>
+      <div class="small text-warning">Fallbacks: {{ ov.fallback_count }} &bull; Retries: {{ ov.retry_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="care-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <span class="text-muted small text-uppercase fw-semibold" style="font-size: 0.7rem;">RAG Retrieval Calls</span>
+        <span class="pill-badge py-0 px-2" style="font-size: 0.65rem;">Measured</span>
+      </div>
+      <div class="h3 fw-bold text-success mt-2 mb-1 tabular-nums">{{ ov.retrieval_calls }}</div>
+      <div class="small text-muted">Hybrid + BM25 + Semantic</div>
+    </div>
+  </div>
+
+  <!-- B. Agent Performance & Chart -->
+  <div class="col-lg-6">
+    <div class="care-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-bold mb-0"><i class="bi bi-cpu me-2" style="color: var(--brand-primary);"></i>Agent Execution Performance</h2>
+        <span class="pill-badge pill-badge-blue">Measured</span>
+      </div>
+      {% if telemetry.agents %}
+      <div style="position: relative; height: 210px;" class="mb-3">
+        <canvas id="agentLatencyChart"></canvas>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle small mb-0 tabular-nums">
+          <thead>
+            <tr><th>Agent</th><th>Runs</th><th>Success</th><th>Avg ms</th><th>Fallbacks</th></tr>
+          </thead>
+          <tbody>
+            {% for a in telemetry.agents %}
+            <tr>
+              <td class="fw-semibold" style="color: var(--text-primary);">{{ a.agent }}</td>
+              <td>{{ a.executions }}</td>
+              <td class="text-success">{{ a.success_rate }}%</td>
+              <td>{{ a.avg_duration_ms }}</td>
+              <td>{{ a.fallbacks }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="care-surface-subtle p-4 text-center text-muted small" style="border-style: dashed;">No Data Available</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- C. LLM Performance -->
+  <div class="col-lg-6">
+    <div class="care-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-bold mb-0"><i class="bi bi-lightning-charge text-warning me-2"></i>LLM Provider &amp; Model Performance</h2>
+        <span class="pill-badge pill-badge-blue">Measured</span>
+      </div>
+      {% if telemetry.llms %}
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle small mb-0 tabular-nums">
+          <thead>
+            <tr><th>Provider / Model</th><th>Reqs</th><th>Avg ms</th><th>429</th><th>Breaker</th><th>Tokens</th></tr>
+          </thead>
+          <tbody>
+            {% for m in telemetry.llms %}
+            <tr>
+              <td class="fw-semibold" style="color: var(--text-primary);">{{ m.provider }} / {{ m.model }}</td>
+              <td>{{ m.requests }}</td>
+              <td>{{ m.avg_latency_ms if m.avg_latency_ms is not none else 'N/A' }}</td>
+              <td>{{ m.http_429 }}</td>
+              <td>{{ m.circuit_breakers }}</td>
+              <td>{{ m.tokens_total if m.tokens_total is not none else 'Not reported' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="care-surface-subtle p-4 text-center text-muted small" style="border-style: dashed;">No Data Available</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- D. Synthetic RAG & Safety Evaluation Results -->
+  <div class="col-12">
+    <div class="care-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-bold mb-0"><i class="bi bi-clipboard2-check text-success me-2"></i>Synthetic RAG &amp; Safety Evaluation History</h2>
+        <span class="pill-badge pill-badge-warm">Synthetic Benchmark</span>
+      </div>
+      <div id="latestEvalBox">
+        {% if telemetry.recent_evals %}
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle small mb-0 tabular-nums">
+            <thead>
+              <tr><th>ID</th><th>Type</th><th>Passed / Total</th><th>Timestamp (UTC)</th><th>Summary</th></tr>
+            </thead>
+            <tbody>
+              {% for er in telemetry.recent_evals %}
+              <tr>
+                <td>#{{ er.id }}</td>
+                <td class="text-uppercase fw-semibold" style="color: var(--brand-primary);">{{ er.run_type }}</td>
+                <td class="text-success fw-bold">{{ er.passed_cases }} / {{ er.total_cases }}</td>
+                <td class="text-muted">{{ er.created_at[:19] if er.created_at else '' }}</td>
+                <td class="text-muted">
+                  {% if er.metrics.rag %}RAG Hybrid Recall@3: {{ er.metrics.rag.methods.hybrid_reranked.recall_at_k }} | MRR: {{ er.metrics.rag.methods.hybrid_reranked.mrr }}{% endif %}
+                  {% if er.metrics.safety %} &bull; Safety: {{ er.metrics.safety.passed_cases }}/{{ er.metrics.safety.total_cases }}{% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="care-surface-subtle p-4 text-center text-muted small" style="border-style: dashed;">
+          No synthetic evaluation runs recorded yet. Click "Run Synthetic Eval" to execute.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById("windowSelect").addEventListener("change", function () {
+  window.location.href = `{{ url_for('eval_centre.eval_dashboard') }}?window=${encodeURIComponent(this.value)}`;
+});
+
+document.getElementById("runEvalBtn").addEventListener("click", function () {
+  const btn = this;
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner-border spinner-border-sm"></span><span>Running...</span>`;
+  fetch("{{ url_for('eval_centre.api_eval_run') }}", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+    body: JSON.stringify({ run_type: "full" })
+  })
+  .then(r => r.json())
+  .then(d => {
+    btn.disabled = false;
+    btn.innerHTML = `<i class="bi bi-play-circle"></i><span>Run Synthetic Eval</span>`;
+    if (d.success) {
+      window.location.reload();
+    } else {
+      const box = document.getElementById("evalAlertBox");
+      box.classList.remove("d-none");
+      document.getElementById("evalAlertInner").className = "alert alert-danger mb-0";
+      document.getElementById("evalAlertInner").textContent = d.error || "Evaluation failed.";
+    }
+  });
+});
+
+{% if telemetry.agents %}
+(function () {
+  const theme = window.CareAITheme ? window.CareAITheme.getChartColors() : {
+    grid: "rgba(15, 23, 42, 0.06)",
+    tick: "#64748b"
+  };
+  new Chart(document.getElementById("agentLatencyChart"), {
+    type: "bar",
+    data: {
+      labels: {{ telemetry.agents | map(attribute='agent') | list | tojson }},
+      datasets: [{
+        label: "Avg Duration (ms)",
+        data: {{ telemetry.agents | map(attribute='avg_duration_ms') | list | tojson }},
+        backgroundColor: "rgba(13, 148, 136, 0.6)",
+        borderColor: "#0d9488",
+        borderWidth: 1,
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: theme.grid }, ticks: { color: theme.tick } },
+        x: { grid: { color: theme.grid }, ticks: { color: theme.tick } }
+      }
+    }
+  });
+})();
+{% endif %}
+</script>
+{% endblock %}
