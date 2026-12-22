@@ -1,23 +1,24 @@
 {% extends "base.html" %}
-{% block title %}My Wellbeing Plan – CareAI{% endblock %}
+{% block title %}Wellbeing Plans – CareAI Wellbeing Platform{% endblock %}
+{% block page_heading %}Adaptive Wellbeing Plans{% endblock %}
 
 {% block content %}
 <div class="row g-4">
   <div class="col-12">
-    <div class="hero-mira p-4 mb-2">
+    <div class="care-card p-4">
       <div class="row align-items-center g-3">
         <div class="col-lg-8">
-          <div class="pill-badge pill-badge-warm mb-2">
-            <i class="bi bi-calendar2-check"></i> Phase 5: Adaptive Wellbeing Action Plan
+          <div class="pill-badge pill-badge-emerald mb-2">
+            <i class="bi bi-calendar2-check"></i> Adaptive Wellbeing Action Plan (Non-Clinical)
           </div>
-          <h2 class="hero-title text-white mb-1">My Wellbeing Plan</h2>
-          <p class="text-secondary small mb-0">
-            Optional, non-clinical daily and weekly wellbeing activities tailored to your goals, time preferences, and feedback.
+          <h1 class="h4 fw-bold mb-1">My Wellbeing Plan</h1>
+          <p class="text-muted small mb-0">
+            Optional daily and weekly wellbeing activities tailored to your goals, available time, and personal feedback.
           </p>
         </div>
         <div class="col-lg-4 d-flex flex-wrap gap-2 justify-content-lg-end">
-          <a href="{{ url_for('privacy.privacy_centre') }}" class="btn btn-sm btn-outline-success rounded-pill px-3">
-            <i class="bi bi-shield-lock me-1"></i> Manage Consent
+          <a href="{{ url_for('privacy.privacy_centre') }}" class="care-btn-secondary btn-sm" style="min-height: 36px; padding: 0.35rem 0.9rem;">
+            <i class="bi bi-shield-lock"></i> Manage Consent
           </a>
         </div>
       </div>
@@ -26,25 +27,25 @@
 
   <!-- Plan Generator / Adaptation Controls -->
   <div class="col-lg-4">
-    <div class="card p-4 h-100">
-      <h5 class="fw-bold text-white mb-3"><i class="bi bi-sliders text-info me-2"></i>Create or Adapt Plan</h5>
+    <div class="care-card p-4 h-100">
+      <h2 class="h5 fw-bold mb-3"><i class="bi bi-sliders me-2" style="color: var(--brand-primary);"></i>Create or Adapt Plan</h2>
       <form id="planGenForm" class="d-flex flex-column gap-3">
         <div>
-          <label class="form-label small text-secondary">Personal Goal</label>
-          <input type="text" id="planGoal" class="form-control form-control-sm bg-dark text-light border-secondary border-opacity-25"
+          <label for="planGoal" class="form-label">Personal Goal</label>
+          <input type="text" id="planGoal" class="form-control form-control-sm"
                  value="{{ plan.goal if plan else 'Build steady daily calm and restorative rest' }}" maxlength="200">
         </div>
         <div class="row g-2">
           <div class="col-6">
-            <label class="form-label small text-secondary">Period</label>
-            <select id="planPeriod" class="form-select form-select-sm bg-dark text-light border-secondary border-opacity-25">
+            <label for="planPeriod" class="form-label">Period</label>
+            <select id="planPeriod" class="form-select form-select-sm">
               <option value="daily" {% if not plan or plan.period == 'daily' %}selected{% endif %}>Daily (3 items)</option>
               <option value="weekly" {% if plan and plan.period == 'weekly' %}selected{% endif %}>Weekly (5 items)</option>
             </select>
           </div>
           <div class="col-6">
-            <label class="form-label small text-secondary">Max Time / Activity</label>
-            <select id="planMaxMin" class="form-select form-select-sm bg-dark text-light border-secondary border-opacity-25">
+            <label for="planMaxMin" class="form-label">Max Time / Activity</label>
+            <select id="planMaxMin" class="form-select form-select-sm">
               <option value="5">5 mins</option>
               <option value="10">10 mins</option>
               <option value="15" selected>15 mins</option>
@@ -52,21 +53,22 @@
             </select>
           </div>
         </div>
-        <button type="submit" class="btn btn-primary btn-sm rounded-pill py-2 fw-semibold">
-          <i class="bi bi-magic me-1"></i> {{ 'Regenerate / Adapt Plan' if plan else 'Generate Wellbeing Plan' }}
+        <button type="submit" class="care-btn-primary w-100">
+          <i class="bi bi-magic"></i>
+          <span>{{ 'Regenerate / Adapt Plan' if plan else 'Generate Wellbeing Plan' }}</span>
         </button>
       </form>
-      <div id="planFormMsg" class="small mt-2"></div>
+      <div id="planFormMsg" class="small text-muted mt-2"></div>
 
       {% if plan %}
-      <hr class="border-secondary border-opacity-25 my-3">
+      <hr class="my-3" style="border-color: var(--border-subtle);">
       <div class="d-flex flex-wrap gap-2">
         {% if plan.status == 'active' %}
-        <button class="btn btn-outline-warning btn-sm rounded-pill plan-status-btn" data-id="{{ plan.id }}" data-status="paused">Pause Plan</button>
+        <button type="button" class="btn btn-outline-warning btn-sm rounded-pill plan-status-btn" data-id="{{ plan.id }}" data-status="paused">Pause Plan</button>
         {% elif plan.status == 'paused' %}
-        <button class="btn btn-outline-success btn-sm rounded-pill plan-status-btn" data-id="{{ plan.id }}" data-status="active">Resume Plan</button>
+        <button type="button" class="btn btn-outline-success btn-sm rounded-pill plan-status-btn" data-id="{{ plan.id }}" data-status="active">Resume Plan</button>
         {% endif %}
-        <button class="btn btn-outline-danger btn-sm rounded-pill plan-status-btn" data-id="{{ plan.id }}" data-status="discontinued">Discontinue</button>
+        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill plan-status-btn" data-id="{{ plan.id }}" data-status="discontinued">Discontinue</button>
       </div>
       {% endif %}
     </div>
@@ -74,38 +76,42 @@
 
   <!-- Active Plan & Activities -->
   <div class="col-lg-8">
-    <div class="card p-4 h-100">
+    <div class="care-card p-4 h-100">
       {% if plan %}
-      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4 pb-3 border-bottom" style="border-color: var(--border-subtle) !important;">
         <div>
-          <span class="badge bg-info bg-opacity-25 text-info rounded-pill px-2 py-1 me-1">v{{ plan.version }} &bull; {{ plan.period|capitalize }}</span>
-          <span class="badge {% if plan.status == 'active' %}bg-success{% else %}bg-secondary{% endif %} bg-opacity-25 text-light rounded-pill px-2 py-1">{{ plan.status|capitalize }}</span>
-          <h5 class="fw-bold text-white mt-2 mb-0">{{ plan.goal }}</h5>
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <span class="pill-badge pill-badge-blue">v{{ plan.version }} &bull; {{ plan.period|capitalize }}</span>
+            <span class="pill-badge {% if plan.status == 'active' %}pill-badge-emerald{% endif %}">{{ plan.status|capitalize }}</span>
+          </div>
+          <h2 class="h5 fw-bold mb-0">{{ plan.goal }}</h2>
         </div>
-        <div class="text-end">
-          <div class="small text-secondary">Progress: <strong class="text-info">{{ plan.completed_count }}/{{ plan.total_count }}</strong> ({{ plan.progress_pct }}%)</div>
-          <div class="progress mt-1" style="width:140px;height:6px;background:rgba(255,255,255,0.08);">
-            <div class="progress-bar bg-info" style="width:{{ plan.progress_pct }}%"></div>
+        <div class="text-end tabular-nums">
+          <div class="small text-muted mb-1">Progress: <strong style="color: var(--brand-primary);">{{ plan.completed_count }}/{{ plan.total_count }}</strong> ({{ plan.progress_pct }}%)</div>
+          <div class="progress" style="width: 160px; height: 8px; background: var(--bg-subtle);">
+            <div class="progress-bar" role="progressbar" style="width: {{ plan.progress_pct }}%; background-color: var(--brand-primary);" aria-valuenow="{{ plan.progress_pct }}" aria-valuemin="0" aria-valuemax="100"></div>
           </div>
         </div>
       </div>
 
       <div class="d-flex flex-column gap-3">
         {% for act in plan.activities %}
-        <div class="p-3 rounded-4" style="background:rgba(255,255,255,0.03); border:1px solid var(--card-border);">
-          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
-            <div>
-              <span class="badge bg-secondary bg-opacity-25 text-light me-1">{{ act.scheduled_slot }}</span>
-              <span class="text-info small fw-semibold">{{ act.category }} &bull; {{ act.duration_minutes }} min</span>
-              <div class="fw-bold text-white mt-1">{{ act.title }}</div>
-              <p class="text-secondary small mb-2">{{ act.description }}</p>
-              <div class="text-muted" style="font-size:0.72rem;">Source: {{ act.evidence_ref }} &bull; Status: <strong>{{ act.status }}</strong></div>
+        <div class="care-surface-subtle p-3">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+            <div class="flex-grow-1">
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <span class="pill-badge py-0 px-2">{{ act.scheduled_slot }}</span>
+                <span class="small fw-semibold" style="color: var(--brand-primary);">{{ act.category }} &bull; {{ act.duration_minutes }} min</span>
+              </div>
+              <div class="fw-bold mb-1" style="color: var(--text-primary);">{{ act.title }}</div>
+              <p class="text-muted small mb-2">{{ act.description }}</p>
+              <div class="text-muted" style="font-size: 0.74rem;">Source: {{ act.evidence_ref }} &bull; Status: <strong>{{ act.status }}</strong></div>
             </div>
             <div class="d-flex flex-wrap gap-1">
-              <button class="btn btn-sm btn-outline-success rounded-pill fb-btn" data-act="{{ act.id }}" data-fb="completed">Complete</button>
-              <button class="btn btn-sm btn-outline-secondary rounded-pill fb-btn" data-act="{{ act.id }}" data-fb="skipped" data-reason="limited_time">Skip (Time)</button>
-              <button class="btn btn-sm btn-outline-info rounded-pill fb-btn" data-act="{{ act.id }}" data-fb="helpful">Helpful</button>
-              <button class="btn btn-sm btn-outline-danger rounded-pill fb-btn" data-act="{{ act.id }}" data-fb="not_suitable">Not Suitable</button>
+              <button type="button" class="btn btn-sm btn-outline-success rounded-pill fb-btn" data-act="{{ act.id }}" data-fb="completed">Complete</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill fb-btn" data-act="{{ act.id }}" data-fb="skipped" data-reason="limited_time">Skip (Time)</button>
+              <button type="button" class="btn btn-sm btn-outline-primary rounded-pill fb-btn" data-act="{{ act.id }}" data-fb="helpful">Helpful</button>
+              <button type="button" class="btn btn-sm btn-outline-danger rounded-pill fb-btn" data-act="{{ act.id }}" data-fb="not_suitable">Not Suitable</button>
             </div>
           </div>
         </div>
@@ -114,11 +120,11 @@
 
       <!-- Why This Plan? Explainability -->
       <div class="mt-4">
-        <button class="btn btn-link btn-sm text-info p-0 text-decoration-none" type="button" data-bs-toggle="collapse" data-bs-target="#whyPlanCollapse">
+        <button class="btn btn-link btn-sm p-0 text-decoration-none fw-medium" style="color: var(--brand-primary);" type="button" data-bs-toggle="collapse" data-bs-target="#whyPlanCollapse">
           <i class="bi bi-question-circle me-1"></i>Why This Plan? (Evidence &amp; Adaptation Details)
         </button>
         <div class="collapse mt-2" id="whyPlanCollapse">
-          <div class="p-3 rounded-3 small text-secondary" style="background:rgba(0,0,0,0.25);">
+          <div class="care-surface-subtle p-3 small text-muted">
             <div><strong>Adaptation Reason:</strong> {{ plan.adaptation_reason }}</div>
             <div><strong>Observations Used:</strong> {{ plan.explanation.supporting_observations }}</div>
             <div><strong>Retrieved Sources:</strong> {{ plan.explanation.retrieved_sources|join(', ') }}</div>
@@ -130,16 +136,16 @@
       </div>
 
       {% if plan.revisions %}
-      <div class="mt-3 pt-3 border-top border-secondary border-opacity-25">
-        <div class="small fw-semibold text-white mb-2">Plan Revision History</div>
+      <div class="mt-3 pt-3 border-top" style="border-color: var(--border-subtle) !important;">
+        <div class="small fw-semibold mb-2" style="color: var(--text-primary);">Plan Revision History</div>
         {% for rev in plan.revisions %}
-        <div class="small text-secondary">v{{ rev.version }}: {{ rev.change_summary }} — <em>{{ rev.adaptation_reason }}</em></div>
+        <div class="small text-muted">v{{ rev.version }}: {{ rev.change_summary }} — <em>{{ rev.adaptation_reason }}</em></div>
         {% endfor %}
       </div>
       {% endif %}
 
       {% else %}
-      <div class="p-5 text-center text-muted small rounded-4" style="border: 1px dashed var(--card-border);">
+      <div class="care-surface-subtle p-5 text-center text-muted small" style="border-style: dashed;">
         No active wellbeing plan yet. Choose a goal and time preference on the left to generate an optional, non-clinical daily or weekly plan.
       </div>
       {% endif %}
@@ -154,7 +160,7 @@ document.getElementById('planGenForm')?.addEventListener('submit', async (e) => 
   msg.textContent = 'Generating plan...';
   const res = await fetch('/api/plan/generate', {
     method: 'POST',
-    headers: {'Content-Type': 'application/json'},
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
     body: JSON.stringify({
       goal: document.getElementById('planGoal').value,
       period: document.getElementById('planPeriod').value,
@@ -168,7 +174,7 @@ document.querySelectorAll('.fb-btn').forEach(btn => {
   btn.addEventListener('click', async () => {
     const res = await fetch(`/api/plan/activity/${btn.dataset.act}/feedback`, {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
       body: JSON.stringify({
         feedback_type: btn.dataset.fb,
         reason_code: btn.dataset.reason || null
@@ -182,8 +188,8 @@ document.querySelectorAll('.plan-status-btn').forEach(btn => {
   btn.addEventListener('click', async () => {
     const res = await fetch('/api/plan/status', {
       method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({plan_id: parseInt(btn.dataset.id, 10), status: btn.dataset.status})
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+      body: JSON.stringify({ plan_id: parseInt(btn.dataset.id, 10), status: btn.dataset.status })
     });
     if (res.ok) location.reload();
   });

@@ -1,159 +1,170 @@
 {% extends "base.html" %}
-{% block title %}Patient File #{{ patient.id }} – Counselor Terminal{% endblock %}
+{% block title %}Patient File #{{ patient.id }} – Counselor Portal{% endblock %}
+{% block page_heading %}Patient File: {{ patient.username }}{% endblock %}
 
 {% block content %}
 <div class="row g-4">
+  <!-- Header -->
   <div class="col-12">
-    <!-- Header -->
-    <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-3">
-      <div class="d-flex align-items-center gap-3">
-        <a href="{{ url_for('counselor.counselor_dashboard') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-2">
-          <i class="bi bi-arrow-left me-1"></i> Return to Triage
-        </a>
-        <div>
-          <h3 class="fw-bold text-white mb-0">Patient File: <span style="color: var(--accent-warm);">{{ patient.username }}</span> (ID #{{ patient.id }})</h3>
-          <span class="text-muted small">Registered: {{ patient.registered_on.strftime('%B %d, %Y') if patient.registered_on else '' }} &bull; Role: {{ patient.role }}</span>
+    <div class="care-card p-4">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <a href="{{ url_for('counselor.counselor_dashboard') }}" class="care-btn-secondary btn-sm" style="min-height: 36px;">
+            <i class="bi bi-arrow-left"></i> Return to Triage
+          </a>
+          <div>
+            <h1 class="h4 fw-bold mb-0">Patient File: <span style="color: var(--brand-primary);">{{ patient.username }}</span> <span class="text-muted fw-normal fs-6">(ID #{{ patient.id }})</span></h1>
+            <span class="text-muted small">Registered: {{ patient.registered_on.strftime('%B %d, %Y') if patient.registered_on else '' }} &bull; Role: {{ patient.role }}</span>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <button type="button" id="btnGenNarrative" class="care-btn-secondary btn-sm" style="min-height: 38px;">
+            <i class="bi bi-bezier2"></i> Refresh Crisis Narrative
+          </button>
+          <button type="button" id="btnGenCaseSummary" class="care-btn-primary btn-sm" style="min-height: 38px;">
+            <i class="bi bi-file-earmark-medical"></i> Generate AI Case Summary
+          </button>
         </div>
       </div>
-      <div class="d-flex align-items-center gap-2">
-        <button type="button" id="btnGenNarrative" class="btn btn-outline-info rounded-pill px-3 py-2">
-          <i class="bi bi-bezier2 me-1"></i> Refresh Crisis Narrative
-        </button>
-        <button type="button" id="btnGenCaseSummary" class="btn-mira-primary px-4 py-2">
-          <i class="bi bi-file-earmark-medical me-1"></i> Generate AI Case Summary
-        </button>
-      </div>
     </div>
+  </div>
 
-    <!-- Alert Banner If Active Alerts -->
-    {% set unresolved_alerts = alerts|selectattr("status", "equalto", "unresolved")|list %}
-    {% if unresolved_alerts|length > 0 %}
-    <div class="alert alert-danger border-danger rounded-4 p-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
+  <!-- Unresolved Alerts Banner -->
+  {% set unresolved_alerts = alerts|selectattr("status", "equalto", "unresolved")|list %}
+  {% if unresolved_alerts|length > 0 %}
+  <div class="col-12">
+    <div class="care-crisis-strip p-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
       <div class="d-flex align-items-center gap-3">
-        <i class="bi bi-exclamation-triangle-fill fs-3 text-danger"></i>
+        <i class="bi bi-exclamation-triangle-fill fs-4 text-danger"></i>
         <div>
-          <strong class="d-block">Patient Has {{ unresolved_alerts|length }} Unresolved Safety Alert(s)</strong>
-          <span class="small opacity-75">Recent trigger: {{ unresolved_alerts[0].message }}</span>
+          <strong class="d-block text-danger">User Has {{ unresolved_alerts|length }} Unresolved Safety Alert(s)</strong>
+          <span class="small">Recent trigger: {{ unresolved_alerts[0].message }}</span>
         </div>
       </div>
       <button type="button" class="btn btn-sm btn-danger rounded-pill px-3" onclick="scrollToAlerts()">Review Alerts</button>
     </div>
-    {% endif %}
+  </div>
+  {% endif %}
 
-    <!-- Section A: Crisis Narrative Synthesis -->
-    <div class="card p-4 mb-4">
-      <div class="d-flex align-items-center justify-content-between mb-3">
+  <!-- Section A: Crisis Narrative Synthesis -->
+  <div class="col-12">
+    <div class="care-card p-4">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
         <div class="d-flex align-items-center gap-2">
           <i class="bi bi-journal-medical text-warning fs-5"></i>
-          <h5 class="fw-bold text-white mb-0">Cross-Entry Crisis Narrative Synthesis</h5>
+          <h2 class="h5 fw-bold mb-0">Cross-Entry Crisis Narrative Synthesis</h2>
         </div>
-        <span class="pill-badge pill-badge-warm small py-1 px-3">Agent: Narrative Synthesis</span>
+        <span class="pill-badge pill-badge-blue">AI-Generated Draft &bull; Requires Human Review</span>
       </div>
 
       <div id="narrativeLoading" class="text-center py-4 d-none">
-        <span class="spinner-border spinner-border-sm me-2 text-info"></span>
+        <span class="spinner-border spinner-border-sm me-2" style="color: var(--brand-primary);"></span>
         <span class="text-muted small">Synthesizing longitudinal narrative across journals, chats, and check-ins...</span>
       </div>
 
       <div id="narrativeContent">
         <div class="row g-3">
           <div class="col-lg-8">
-            <div class="p-3 rounded-4 mb-3" style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border);">
-              <span class="text-muted small d-block mb-1 text-uppercase fw-semibold" style="letter-spacing: 0.5px; font-size: 0.75rem;">Timeline Summary</span>
-              <p id="narrativeSummaryText" class="text-light mb-0 small" style="line-height: 1.7;">
-                Click "Refresh Crisis Narrative" to run a cross-entry synthesis across the patient's past 30 days of reflections, chat signals, and distress regressions.
+            <div class="care-surface-subtle p-3 h-100">
+              <span class="text-muted small d-block mb-1 text-uppercase fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.05em;">Timeline Summary</span>
+              <p id="narrativeSummaryText" class="mb-0 small" style="color: var(--text-primary); line-height: 1.7;">
+                Click "Refresh Crisis Narrative" to run a cross-entry synthesis across the past 30 days of reflections, chat signals, and distress trajectories.
               </p>
             </div>
           </div>
           <div class="col-lg-4">
-            <div class="p-3 rounded-4 mb-3" style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border);">
-              <span class="text-muted small d-block mb-2 text-uppercase fw-semibold" style="letter-spacing: 0.5px; font-size: 0.75rem;">Recurring Emotional Themes</span>
+            <div class="care-surface-subtle p-3 mb-3">
+              <span class="text-muted small d-block mb-2 text-uppercase fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.05em;">Recurring Emotional Themes</span>
               <div id="narrativeThemesContainer" class="d-flex flex-column gap-1">
                 <span class="text-muted small fst-italic">Pending analysis...</span>
               </div>
             </div>
-            <div class="p-3 rounded-4" style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border);">
-              <span class="text-muted small d-block mb-1 text-uppercase fw-semibold" style="letter-spacing: 0.5px; font-size: 0.75rem;">Trajectory Arc</span>
+            <div class="care-surface-subtle p-3">
+              <span class="text-muted small d-block mb-1 text-uppercase fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.05em;">Trajectory Arc</span>
               <div id="narrativeTrajectoryBadge" class="mt-1">
-                <span class="badge bg-secondary rounded-pill px-3 py-1">Baseline</span>
+                <span class="pill-badge">Baseline</span>
               </div>
             </div>
           </div>
         </div>
       </div>
     </div>
+  </div>
 
-    <!-- Section B: AI Clinical Case Summary Workstation -->
-    <div id="caseSummaryCard" class="card p-4 mb-4 d-none">
-      <div class="d-flex align-items-center justify-content-between mb-3">
+  <!-- Section B: AI Case Summary Workstation (HITL) -->
+  <div id="caseSummaryCard" class="col-12 d-none">
+    <div class="care-card p-4">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
         <div class="d-flex align-items-center gap-2">
-          <i class="bi bi-file-earmark-medical-fill text-info fs-5"></i>
-          <h5 class="fw-bold text-white mb-0" id="summaryViewTitle">Clinical Case Synthesis Generator</h5>
+          <i class="bi bi-file-earmark-medical-fill fs-5" style="color: var(--brand-primary);"></i>
+          <h2 class="h5 fw-bold mb-0" id="summaryViewTitle">Case Synthesis Generator (Human Review Workstation)</h2>
         </div>
         <div class="d-flex align-items-center gap-2">
-          <span class="badge bg-warning bg-opacity-25 text-warning rounded-pill px-3 py-1" id="summaryStatusBadge">Draft</span>
-          <button type="button" class="btn btn-sm btn-success rounded-pill px-3" id="btnSaveSummary">
-            <i class="bi bi-check2-circle me-1"></i> Save & Approve Summary
+          <span class="badge badge-moderate rounded-pill px-3 py-1" id="summaryStatusBadge">Draft (Awaiting Review)</span>
+          <button type="button" class="care-btn-primary btn-sm" id="btnSaveSummary" style="min-height: 36px;">
+            <i class="bi bi-check2-circle"></i> Save &amp; Approve Summary
           </button>
         </div>
       </div>
 
       <div class="row g-3">
         <div class="col-md-6">
-          <label class="form-label text-light small fw-semibold">1. Case Overview</label>
-          <textarea id="sumOverview" class="form-control bg-dark text-light border-secondary border-opacity-25 small mb-3" rows="3"></textarea>
+          <label for="sumOverview" class="form-label small">1. Case Overview</label>
+          <textarea id="sumOverview" class="form-control small mb-3" rows="3"></textarea>
 
-          <label class="form-label text-light small fw-semibold">2. Reported Concerns (Explicit Patient Disclosures)</label>
-          <textarea id="sumConcerns" class="form-control bg-dark text-light border-secondary border-opacity-25 small mb-3" rows="3"></textarea>
+          <label for="sumConcerns" class="form-label small">2. Reported Concerns (Explicit Disclosures)</label>
+          <textarea id="sumConcerns" class="form-control small mb-3" rows="3"></textarea>
 
-          <label class="form-label text-light small fw-semibold">3. Recurring Emotional Patterns</label>
-          <textarea id="sumPatterns" class="form-control bg-dark text-light border-secondary border-opacity-25 small mb-3" rows="3"></textarea>
+          <label for="sumPatterns" class="form-label small">3. Recurring Emotional Patterns</label>
+          <textarea id="sumPatterns" class="form-control small mb-3" rows="3"></textarea>
 
-          <label class="form-label text-light small fw-semibold">4. Significant Changes Over Time</label>
-          <textarea id="sumChanges" class="form-control bg-dark text-light border-secondary border-opacity-25 small mb-3" rows="3"></textarea>
+          <label for="sumChanges" class="form-label small">4. Significant Changes Over Time</label>
+          <textarea id="sumChanges" class="form-control small mb-3" rows="3"></textarea>
         </div>
         <div class="col-md-6">
-          <label class="form-label text-light small fw-semibold">5. Relevant Historical Events</label>
-          <textarea id="sumHistory" class="form-control bg-dark text-light border-secondary border-opacity-25 small mb-3" rows="3"></textarea>
+          <label for="sumHistory" class="form-label small">5. Relevant Historical Events</label>
+          <textarea id="sumHistory" class="form-control small mb-3" rows="3"></textarea>
 
-          <label class="form-label text-light small fw-semibold">6. Risk Indicators & Alert History</label>
-          <textarea id="sumRisks" class="form-control bg-dark text-light border-secondary border-opacity-25 small mb-3" rows="3"></textarea>
+          <label for="sumRisks" class="form-label small">6. Risk Indicators &amp; Alert History</label>
+          <textarea id="sumRisks" class="form-control small mb-3" rows="3"></textarea>
 
-          <label class="form-label text-light small fw-semibold">7. Recommended Areas for Human Review</label>
-          <textarea id="sumRecs" class="form-control bg-dark text-light border-secondary border-opacity-25 small mb-3" rows="3"></textarea>
+          <label for="sumRecs" class="form-label small">7. Recommended Areas for Human Review</label>
+          <textarea id="sumRecs" class="form-control small mb-3" rows="3"></textarea>
 
-          <label class="form-label text-light small fw-semibold">Counselor Clinical Addendum / Notes</label>
-          <textarea id="sumCounselorEdits" class="form-control bg-dark text-light border-secondary border-opacity-25 small" rows="3" placeholder="Enter personal clinical notes, diagnostic impressions, or treatment plan focus..."></textarea>
+          <label for="sumCounselorEdits" class="form-label small">Counselor Notes / Corrections</label>
+          <textarea id="sumCounselorEdits" class="form-control small" rows="3" placeholder="Enter human review notes, corrections, or follow-up focus..."></textarea>
         </div>
       </div>
     </div>
+  </div>
 
-    <!-- Section C: Longitudinal Data Tabs -->
-    <div class="card p-4">
-      <ul class="nav nav-pills mb-4 gap-2" id="patientTabs" role="tablist">
+  <!-- Section C: Longitudinal Data Tabs -->
+  <div class="col-12">
+    <div class="care-card p-4">
+      <ul class="nav nav-pills mb-4 gap-2 flex-wrap" id="patientTabs" role="tablist">
         <li class="nav-item" role="presentation">
-          <button class="nav-link active rounded-pill px-4" id="tab-checkins" data-bs-toggle="pill" data-bs-target="#content-checkins" type="button" role="tab">
-            <i class="bi bi-heart-pulse me-1"></i> Daily Check-Ins ({{ checkins|length }})
+          <button class="nav-link active rounded-pill px-3" id="tab-checkins" data-bs-toggle="pill" data-bs-target="#content-checkins" type="button" role="tab">
+            <i class="bi bi-heart-pulse me-1"></i> Check-Ins ({{ checkins|length }})
           </button>
         </li>
         <li class="nav-item" role="presentation">
-          <button class="nav-link rounded-pill px-4" id="tab-chat" data-bs-toggle="pill" data-bs-target="#content-chat" type="button" role="tab">
-            <i class="bi bi-chat-dots me-1"></i> Conversational Signals ({{ conv_signals|length }})
+          <button class="nav-link rounded-pill px-3" id="tab-chat" data-bs-toggle="pill" data-bs-target="#content-chat" type="button" role="tab">
+            <i class="bi bi-chat-dots me-1"></i> Chat Signals ({{ conv_signals|length }})
           </button>
         </li>
         <li class="nav-item" role="presentation">
-          <button class="nav-link rounded-pill px-4" id="tab-journal" data-bs-toggle="pill" data-bs-target="#content-journal" type="button" role="tab">
-            <i class="bi bi-journal-text me-1"></i> Private Journal Entries ({{ journals|length }})
+          <button class="nav-link rounded-pill px-3" id="tab-journal" data-bs-toggle="pill" data-bs-target="#content-journal" type="button" role="tab">
+            <i class="bi bi-journal-text me-1"></i> Journals ({{ journals|length }})
           </button>
         </li>
         <li class="nav-item" role="presentation">
-          <button class="nav-link rounded-pill px-4" id="tab-alerts" data-bs-toggle="pill" data-bs-target="#content-alerts" type="button" role="tab">
-            <i class="bi bi-bell me-1"></i> Safety Alerts ({{ alerts|length }})
+          <button class="nav-link rounded-pill px-3" id="tab-alerts" data-bs-toggle="pill" data-bs-target="#content-alerts" type="button" role="tab">
+            <i class="bi bi-bell me-1"></i> Alerts ({{ alerts|length }})
           </button>
         </li>
         <li class="nav-item" role="presentation">
-          <button class="nav-link rounded-pill px-4" id="tab-saved-summaries" data-bs-toggle="pill" data-bs-target="#content-saved-summaries" type="button" role="tab">
-            <i class="bi bi-archive me-1"></i> Saved Case Notes ({{ case_summaries|length }})
+          <button class="nav-link rounded-pill px-3" id="tab-saved-summaries" data-bs-toggle="pill" data-bs-target="#content-saved-summaries" type="button" role="tab">
+            <i class="bi bi-archive me-1"></i> Saved Summaries ({{ case_summaries|length }})
           </button>
         </li>
       </ul>
@@ -163,9 +174,9 @@
         <div class="tab-pane fade show active" id="content-checkins" role="tabpanel">
           {% if checkins and checkins|length > 0 %}
           <div class="table-responsive">
-            <table class="table table-dark table-hover align-middle mb-0" style="background: transparent;">
+            <table class="table table-hover align-middle mb-0 tabular-nums">
               <thead>
-                <tr class="text-muted small text-uppercase">
+                <tr>
                   <th>Date</th>
                   <th>Mood (1-10)</th>
                   <th>Anxiety</th>
@@ -178,22 +189,22 @@
               </thead>
               <tbody>
                 {% for c in checkins %}
-                <tr class="border-secondary border-opacity-10 small">
-                  <td>{{ c.timestamp[:16] }}</td>
+                <tr class="small">
+                  <td class="text-muted">{{ c.timestamp[:16] }}</td>
                   <td>{{ c.mood }}</td>
                   <td>{{ c.anxiety }}</td>
                   <td>{{ c.stress }}</td>
                   <td>{{ c.sleep_quality }}</td>
                   <td>{{ c.isolation_score }}</td>
-                  <td class="fw-bold">{{ c.distress_score }}</td>
-                  <td><span class="badge rounded-pill bg-secondary px-2 py-1">{{ c.distress_level }}</span></td>
+                  <td class="fw-bold" style="color: var(--text-primary);">{{ c.distress_score }}</td>
+                  <td><span class="pill-badge py-0 px-2">{{ c.distress_level }}</span></td>
                 </tr>
                 {% endfor %}
               </tbody>
             </table>
           </div>
           {% else %}
-          <p class="text-muted small mb-0">No daily check-ins recorded for this patient.</p>
+          <p class="text-muted small mb-0">No daily check-ins recorded for this user.</p>
           {% endif %}
         </div>
 
@@ -201,9 +212,9 @@
         <div class="tab-pane fade" id="content-chat" role="tabpanel">
           {% if conv_signals and conv_signals|length > 0 %}
           <div class="table-responsive">
-            <table class="table table-dark table-hover align-middle mb-0" style="background: transparent;">
+            <table class="table table-hover align-middle mb-0 tabular-nums">
               <thead>
-                <tr class="text-muted small text-uppercase">
+                <tr>
                   <th>Timestamp</th>
                   <th>Message Excerpt</th>
                   <th>Distress Score</th>
@@ -213,12 +224,12 @@
               </thead>
               <tbody>
                 {% for cs in conv_signals %}
-                <tr class="border-secondary border-opacity-10 small">
+                <tr class="small">
                   <td class="text-muted">{{ cs.timestamp[:16] }}</td>
-                  <td style="max-width: 320px;">"{{ cs.content }}"</td>
-                  <td class="fw-bold text-light">{{ cs.distress_score }}</td>
-                  <td><span class="badge rounded-pill bg-secondary px-2 py-1">{{ cs.sentiment }}</span></td>
-                  <td><span class="badge rounded-pill bg-info bg-opacity-25 text-info px-2 py-1">{{ cs.detected_emotions or 'None' }}</span></td>
+                  <td style="max-width: 320px; color: var(--text-primary);">"{{ cs.content }}"</td>
+                  <td class="fw-bold">{{ cs.distress_score }}</td>
+                  <td><span class="pill-badge py-0 px-2">{{ cs.sentiment }}</span></td>
+                  <td><span class="pill-badge pill-badge-blue py-0 px-2">{{ cs.detected_emotions or 'None' }}</span></td>
                 </tr>
                 {% endfor %}
               </tbody>
@@ -234,17 +245,17 @@
           {% if journals and journals|length > 0 %}
           <div class="d-flex flex-column gap-3">
             {% for j in journals %}
-            <div class="p-3 rounded-4" style="background: rgba(255, 255, 255, 0.025); border: 1px solid var(--card-border);">
+            <div class="care-surface-subtle p-3">
               <div class="d-flex justify-content-between text-muted small mb-2">
-                <span><i class="bi bi-calendar3 me-1"></i> {{ j.created_at.strftime('%B %d, %Y at %H:%M') if j.created_at else '' }}</span>
-                <span class="pill-badge pill-badge-warm small py-1 px-2">ID #{{ j.id }}</span>
+                <span><i class="bi bi-calendar3 me-1"></i>{{ j.created_at.strftime('%B %d, %Y at %H:%M') if j.created_at else '' }}</span>
+                <span class="pill-badge py-0 px-2">ID #{{ j.id }}</span>
               </div>
-              <p class="text-light mb-0 small" style="white-space: pre-wrap; line-height: 1.65;">{{ j.content }}</p>
+              <p class="mb-0 small" style="color: var(--text-primary); white-space: pre-wrap; line-height: 1.65;">{{ j.content }}</p>
             </div>
             {% endfor %}
           </div>
           {% else %}
-          <p class="text-muted small mb-0">No reflective journal entries recorded for this patient.</p>
+          <p class="text-muted small mb-0">No reflective journal entries recorded for this user.</p>
           {% endif %}
         </div>
 
@@ -252,9 +263,9 @@
         <div class="tab-pane fade" id="content-alerts" role="tabpanel">
           {% if alerts and alerts|length > 0 %}
           <div class="table-responsive">
-            <table class="table table-dark table-hover align-middle mb-0" style="background: transparent;">
+            <table class="table table-hover align-middle mb-0 tabular-nums">
               <thead>
-                <tr class="text-muted small text-uppercase">
+                <tr>
                   <th>ID</th>
                   <th>Severity</th>
                   <th>Trigger Reason</th>
@@ -265,12 +276,12 @@
               </thead>
               <tbody>
                 {% for a in alerts %}
-                <tr class="border-secondary border-opacity-10 small">
+                <tr class="small">
                   <td>#{{ a.id }}</td>
-                  <td><span class="badge bg-danger rounded-pill px-2 py-1">{{ a.risk_level }}</span></td>
-                  <td>{{ a.message }}</td>
-                  <td>{{ a.created_at.strftime('%Y-%m-%d %H:%M') if a.created_at else '' }}</td>
-                  <td><span class="badge bg-secondary rounded-pill px-2 py-1">{{ a.status or 'unresolved' }}</span></td>
+                  <td><span class="badge badge-critical rounded-pill px-2 py-1">{{ a.risk_level }}</span></td>
+                  <td style="color: var(--text-primary);">{{ a.message }}</td>
+                  <td class="text-muted">{{ a.created_at.strftime('%Y-%m-%d %H:%M') if a.created_at else '' }}</td>
+                  <td><span class="pill-badge py-0 px-2">{{ a.status or 'unresolved' }}</span></td>
                   <td class="text-muted">{{ a.counselor_notes or 'None' }}</td>
                 </tr>
                 {% endfor %}
@@ -278,33 +289,46 @@
             </table>
           </div>
           {% else %}
-          <p class="text-muted small mb-0">No safety alerts flagged for this patient.</p>
+          <p class="text-muted small mb-0">No safety alerts flagged for this user.</p>
           {% endif %}
         </div>
 
-        <!-- Tab 5: Saved Case Summaries -->
+        <!-- Tab 5: Saved Case Summaries (Clear AI vs Human Review Badges) -->
         <div class="tab-pane fade" id="content-saved-summaries" role="tabpanel">
           {% if case_summaries and case_summaries|length > 0 %}
           <div class="d-flex flex-column gap-3">
             {% for cs in case_summaries %}
-            <div class="p-3 rounded-4" style="background: rgba(255, 255, 255, 0.025); border: 1px solid var(--card-border);">
-              <div class="d-flex justify-content-between align-items-center mb-2">
-                <h6 class="fw-bold text-white mb-0">{{ cs.title }}</h6>
-                <span class="badge bg-success bg-opacity-25 text-success rounded-pill px-3 py-1">{{ cs.status|upper }}</span>
+            <div class="care-surface-subtle p-3">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <h3 class="h6 fw-bold mb-0">{{ cs.title }}</h3>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="pill-badge py-0 px-2">AI-Assisted</span>
+                  {% if cs.status == 'approved' %}
+                    <span class="badge badge-low rounded-pill px-3 py-1">APPROVED</span>
+                  {% elif cs.status == 'corrected' %}
+                    <span class="badge badge-moderate rounded-pill px-3 py-1">CORRECTED</span>
+                  {% elif cs.status == 'rejected' %}
+                    <span class="badge badge-critical rounded-pill px-3 py-1">REJECTED</span>
+                  {% elif cs.status == 'reviewed' %}
+                    <span class="pill-badge pill-badge-blue py-0 px-3">HUMAN REVIEWED</span>
+                  {% else %}
+                    <span class="badge badge-moderate rounded-pill px-3 py-1">{{ (cs.status or 'awaiting_review')|upper }}</span>
+                  {% endif %}
+                </div>
               </div>
               <div class="text-muted small mb-2">Created: {{ cs.created_at.strftime('%B %d, %Y at %H:%M') if cs.created_at else '' }}</div>
-              <p class="text-light small mb-2" style="white-space: pre-wrap; line-height: 1.6;">{{ cs.overview }}</p>
+              <p class="small mb-2" style="color: var(--text-primary); white-space: pre-wrap; line-height: 1.6;">{{ cs.overview }}</p>
               {% if cs.counselor_edits %}
-              <div class="p-2 rounded-3 mt-2" style="background: rgba(255, 188, 125, 0.08); border-left: 2px solid var(--accent-warm);">
-                <span class="small fw-semibold text-warning d-block">Counselor Notes:</span>
-                <span class="small text-light">{{ cs.counselor_edits }}</span>
+              <div class="p-2 rounded-3 mt-2" style="background: var(--brand-warm-soft); border-left: 3px solid var(--brand-warm);">
+                <span class="small fw-semibold d-block" style="color: var(--brand-warm);">Human Counselor Notes:</span>
+                <span class="small" style="color: var(--text-primary);">{{ cs.counselor_edits }}</span>
               </div>
               {% endif %}
             </div>
             {% endfor %}
           </div>
           {% else %}
-          <p class="text-muted small mb-0">No approved case notes saved yet. Click "Generate AI Case Summary" to compile one.</p>
+          <p class="text-muted small mb-0">No saved case notes yet. Click "Generate AI Case Summary" to draft one for review.</p>
           {% endif %}
         </div>
       </div>
@@ -322,8 +346,7 @@ function scrollToAlerts() {
   document.getElementById("patientTabs").scrollIntoView({ behavior: "smooth" });
 }
 
-// 1. Refresh Crisis Narrative
-document.getElementById("btnGenNarrative").addEventListener("click", function() {
+document.getElementById("btnGenNarrative").addEventListener("click", function () {
   const btn = this;
   btn.disabled = true;
   document.getElementById("narrativeLoading").classList.remove("d-none");
@@ -335,46 +358,45 @@ document.getElementById("btnGenNarrative").addEventListener("click", function() 
       "X-CSRFToken": getCsrfToken()
     }
   })
-    .then(r => r.json())
-    .then(data => {
-      btn.disabled = false;
-      document.getElementById("narrativeLoading").classList.add("d-none");
+  .then(r => r.json())
+  .then(data => {
+    btn.disabled = false;
+    document.getElementById("narrativeLoading").classList.add("d-none");
 
-      if (data.narrative_summary) {
-        document.getElementById("narrativeSummaryText").innerText = data.narrative_summary;
-      }
-      
-      const themesBox = document.getElementById("narrativeThemesContainer");
-      if (data.recurring_themes && data.recurring_themes.length > 0) {
-        themesBox.innerHTML = data.recurring_themes.map(t => 
-          `<span class="badge bg-dark text-light border border-secondary border-opacity-25 rounded-pill px-3 py-2 text-start small mb-1"><i class="bi bi-tag text-info me-1"></i>${escapeHtml(t)}</span>`
-        ).join("");
-      } else {
-        themesBox.innerHTML = `<span class="text-muted small fst-italic">None identified yet.</span>`;
-      }
+    if (data.narrative_summary) {
+      document.getElementById("narrativeSummaryText").innerText = data.narrative_summary;
+    }
 
-      const trajBadge = document.getElementById("narrativeTrajectoryBadge");
-      const traj = data.trajectory || "stable";
-      if (traj === "improving") {
-        trajBadge.innerHTML = `<span class="badge bg-success bg-opacity-25 text-success rounded-pill px-3 py-1 text-uppercase fw-bold"><i class="bi bi-arrow-down-right me-1"></i>Improving Trajectory</span>`;
-      } else if (traj === "escalating") {
-        trajBadge.innerHTML = `<span class="badge bg-danger bg-opacity-25 text-danger rounded-pill px-3 py-1 text-uppercase fw-bold"><i class="bi bi-arrow-up-right me-1"></i>Escalating Trajectory</span>`;
-      } else {
-        trajBadge.innerHTML = `<span class="badge bg-secondary rounded-pill px-3 py-1 text-uppercase fw-bold"><i class="bi bi-arrow-right me-1"></i>Stable Baseline</span>`;
-      }
-    })
-    .catch(err => {
-      btn.disabled = false;
-      document.getElementById("narrativeLoading").classList.add("d-none");
-      alert("Error generating narrative: " + err);
-    });
+    const themesBox = document.getElementById("narrativeThemesContainer");
+    if (data.recurring_themes && data.recurring_themes.length > 0) {
+      themesBox.innerHTML = data.recurring_themes.map(t =>
+        `<span class="pill-badge text-start mb-1"><i class="bi bi-tag me-1" style="color: var(--brand-primary);"></i>${escapeHtml(t)}</span>`
+      ).join("");
+    } else {
+      themesBox.innerHTML = `<span class="text-muted small fst-italic">None identified yet.</span>`;
+    }
+
+    const trajBadge = document.getElementById("narrativeTrajectoryBadge");
+    const traj = data.trajectory || "stable";
+    if (traj === "improving") {
+      trajBadge.innerHTML = `<span class="badge badge-low rounded-pill px-3 py-1 text-uppercase"><i class="bi bi-arrow-down-right me-1"></i>Improving Trajectory</span>`;
+    } else if (traj === "escalating") {
+      trajBadge.innerHTML = `<span class="badge badge-critical rounded-pill px-3 py-1 text-uppercase"><i class="bi bi-arrow-up-right me-1"></i>Escalating Trajectory</span>`;
+    } else {
+      trajBadge.innerHTML = `<span class="pill-badge text-uppercase"><i class="bi bi-arrow-right me-1"></i>Stable Baseline</span>`;
+    }
+  })
+  .catch(err => {
+    btn.disabled = false;
+    document.getElementById("narrativeLoading").classList.add("d-none");
+    alert("Error generating narrative: " + err);
+  });
 });
 
-// 2. Generate AI Case Summary
-document.getElementById("btnGenCaseSummary").addEventListener("click", function() {
+document.getElementById("btnGenCaseSummary").addEventListener("click", function () {
   const btn = this;
   btn.disabled = true;
-  btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Compiling Case...`;
+  btn.innerHTML = `<span class="spinner-border spinner-border-sm"></span><span>Compiling Case...</span>`;
 
   fetch(`/api/counselor/case-summary/generate/${PATIENT_ID}`, {
     method: "POST",
@@ -386,7 +408,7 @@ document.getElementById("btnGenCaseSummary").addEventListener("click", function(
   .then(r => r.json())
   .then(data => {
     btn.disabled = false;
-    btn.innerHTML = `<i class="bi bi-file-earmark-medical me-1"></i> Generate AI Case Summary`;
+    btn.innerHTML = `<i class="bi bi-file-earmark-medical"></i><span>Generate AI Case Summary</span>`;
 
     const card = document.getElementById("caseSummaryCard");
     card.classList.remove("d-none");
@@ -403,13 +425,12 @@ document.getElementById("btnGenCaseSummary").addEventListener("click", function(
   })
   .catch(err => {
     btn.disabled = false;
-    btn.innerHTML = `<i class="bi bi-file-earmark-medical me-1"></i> Generate AI Case Summary`;
+    btn.innerHTML = `<i class="bi bi-file-earmark-medical"></i><span>Generate AI Case Summary</span>`;
     alert("Error compiling case summary: " + err);
   });
 });
 
-// 3. Save Case Summary
-document.getElementById("btnSaveSummary").addEventListener("click", function() {
+document.getElementById("btnSaveSummary").addEventListener("click", function () {
   const btn = this;
   btn.disabled = true;
 
@@ -438,7 +459,7 @@ document.getElementById("btnSaveSummary").addEventListener("click", function() {
   .then(data => {
     btn.disabled = false;
     if (data.success) {
-      alert("Clinical case summary saved and approved successfully!");
+      alert("Case summary saved and approved successfully!");
       window.location.reload();
     } else {
       alert("Error saving: " + (data.error || "Failed."));

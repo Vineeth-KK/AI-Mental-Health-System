@@ -1,25 +1,25 @@
 {% extends "base.html" %}
-{% block title %}Privacy &amp; Data Controls – CareAI{% endblock %}
+{% block title %}Privacy &amp; Settings – CareAI Wellbeing Platform{% endblock %}
+{% block page_heading %}Privacy &amp; Data Control Centre{% endblock %}
 
 {% block content %}
 <div class="row g-4">
+  <!-- Header -->
   <div class="col-12">
-    <!-- Hero Banner -->
-    <div class="hero-mira p-4 mb-2">
-      <div class="row align-items-center">
-        <div class="col-lg-9">
+    <div class="care-card p-4">
+      <div class="row align-items-center g-3">
+        <div class="col-lg-8">
           <div class="pill-badge pill-badge-emerald mb-2">
-            <i class="bi bi-shield-lock-fill"></i> Phase 1: Privacy, Consent &amp; Data Control Centre
+            <i class="bi bi-shield-lock-fill"></i> Privacy, Consent &amp; Data Control Centre
           </div>
-          <h2 class="hero-title text-white mb-2">Privacy &amp; Data Controls</h2>
-          <p class="text-secondary small mb-0" style="max-width: 720px; line-height: 1.65;">
-            Review what personal wellbeing records CareAI stores, manage optional processing consents, export your data in JSON format,
-            selectively delete journal entries or chat messages, and inspect your access &amp; activity history.
+          <h1 class="h4 fw-bold mb-1">Privacy &amp; Data Controls</h1>
+          <p class="text-muted small mb-0" style="max-width: 720px;">
+            Review stored personal records, manage optional processing consents, export your data in JSON format, selectively delete journals or chat messages, and inspect access history.
           </p>
         </div>
-        <div class="col-lg-3 text-lg-end mt-3 mt-lg-0">
-          <span class="badge bg-dark border border-secondary border-opacity-25 rounded-pill px-3 py-2 text-secondary">
-            <i class="bi bi-cpu me-1 text-info"></i> AI Mode: {{ ai_status.provider|upper }} ({{ ai_status.model }})
+        <div class="col-lg-4 text-lg-end">
+          <span class="pill-badge">
+            <i class="bi bi-cpu text-info"></i> AI Mode: {{ ai_status.provider|upper }} ({{ ai_status.model }})
           </span>
         </div>
       </div>
@@ -28,73 +28,74 @@
 
   <!-- Feedback Alert Banner -->
   <div class="col-12 d-none" id="privacyAlertBox">
-    <div id="privacyAlertInner" class="alert mb-0 glass" role="alert"></div>
+    <div id="privacyAlertInner" class="alert mb-0" role="alert"></div>
   </div>
 
   <!-- A. Privacy Overview -->
   <div class="col-12">
-    <div class="card p-4">
-      <h5 class="fw-bold text-white mb-3"><i class="bi bi-eye text-info me-2"></i>A. Privacy Overview (Verified Live Record Counts)</h5>
-      <div class="row g-3">
+    <div class="care-card p-4">
+      <h2 class="h5 fw-bold mb-3"><i class="bi bi-eye me-2" style="color: var(--brand-primary);"></i>A. Privacy Overview</h2>
+      <div class="row g-3 tabular-nums">
         <div class="col-6 col-md-3">
-          <div class="p-3 rounded-4 h-100" style="background: rgba(255,255,255,0.03); border: 1px solid var(--card-border);">
-            <div class="text-muted small text-uppercase">Check-In History</div>
-            <div class="fs-4 fw-bold text-white mt-1">{{ checkins_count }}</div>
-            <div class="text-secondary small">Essential wellbeing logs</div>
+          <div class="care-surface-subtle p-3 h-100">
+            <div class="text-muted small text-uppercase fw-semibold" style="font-size: 0.72rem;">Check-In History</div>
+            <div class="h3 fw-bold mt-1 mb-1" style="color: var(--text-primary);">{{ checkins_count }}</div>
+            <div class="text-muted small">Essential wellbeing logs</div>
           </div>
         </div>
         <div class="col-6 col-md-3">
-          <div class="p-3 rounded-4 h-100" style="background: rgba(255,255,255,0.03); border: 1px solid var(--card-border);">
-            <div class="text-muted small text-uppercase">Journal Entries</div>
-            <div class="fs-4 fw-bold text-white mt-1" id="overviewJournalCount">{{ total_journals }}</div>
-            <div class="text-secondary small">Private reflections</div>
+          <div class="care-surface-subtle p-3 h-100">
+            <div class="text-muted small text-uppercase fw-semibold" style="font-size: 0.72rem;">Journal Entries</div>
+            <div class="h3 fw-bold mt-1 mb-1" id="overviewJournalCount" style="color: var(--text-primary);">{{ total_journals }}</div>
+            <div class="text-muted small">Private reflections</div>
           </div>
         </div>
         <div class="col-6 col-md-3">
-          <div class="p-3 rounded-4 h-100" style="background: rgba(255,255,255,0.03); border: 1px solid var(--card-border);">
-            <div class="text-muted small text-uppercase">Chat Messages</div>
-            <div class="fs-4 fw-bold text-white mt-1" id="overviewChatCount">{{ total_chats }}</div>
-            <div class="text-secondary small">Stored companion turns</div>
+          <div class="care-surface-subtle p-3 h-100">
+            <div class="text-muted small text-uppercase fw-semibold" style="font-size: 0.72rem;">Chat Messages</div>
+            <div class="h3 fw-bold mt-1 mb-1" id="overviewChatCount" style="color: var(--text-primary);">{{ total_chats }}</div>
+            <div class="text-muted small">Stored companion turns</div>
           </div>
         </div>
         <div class="col-6 col-md-3">
-          <div class="p-3 rounded-4 h-100" style="background: rgba(255,255,255,0.03); border: 1px solid var(--card-border);">
-            <div class="text-muted small text-uppercase">Counselor Sharing</div>
+          <div class="care-surface-subtle p-3 h-100">
+            <div class="text-muted small text-uppercase fw-semibold" style="font-size: 0.72rem;">Counselor Sharing</div>
             {% set c_consent = (consents | selectattr('scope', 'equalto', 'counselor_access') | list | first) %}
-            <div class="fs-5 fw-bold mt-1 {% if c_consent and c_consent.granted %}text-success{% else %}text-warning{% endif %}" id="overviewCounselorState">
+            <div class="h5 fw-bold mt-1 mb-1 {% if c_consent and c_consent.granted %}text-success{% else %}text-warning{% endif %}" id="overviewCounselorState">
               {% if c_consent and c_consent.granted %}Consented{% else %}Withheld (Default){% endif %}
             </div>
-            <div class="text-secondary small">Routine counselor access</div>
+            <div class="text-muted small">Routine counselor access</div>
           </div>
         </div>
       </div>
-      <div class="mt-3 p-3 rounded-4 small text-secondary" style="background: rgba(255,255,255,0.02); border: 1px solid var(--card-border);">
-        <div><strong class="text-white">Essential vs. Optional Processing:</strong> Core authentication, daily check-ins, deterministic safety checks, and immediate single-turn chat/journal responses operate without optional consents. Optional analytics and routine counselor access are disabled by default.</div>
-        <div class="mt-1"><strong class="text-white">AI Provider Data Processing:</strong> Currently configured for <code>{{ ai_status.provider }}</code> (<code>{{ ai_status.model }}</code>). {% if ai_status.provider == 'ollama' %}Prompts are processed locally on your machine.{% else %}Prompts are transmitted over HTTPS to Groq Cloud API for inference.{% endif %}</div>
-        <div class="mt-1"><strong class="text-white">Retention Policy:</strong> Auto-expiration is currently <strong>{{ 'Enabled' if retention.auto_expire_enabled else 'Disabled (manual deletion available)' }}</strong>. Safety alerts are retained separately for safety oversight and are not silently deleted when you delete a journal or chat.</div>
+
+      <div class="care-surface-subtle mt-3 p-3 small text-muted">
+        <div><strong style="color: var(--text-primary);">Essential vs. Optional Processing:</strong> Core authentication, daily check-ins, deterministic safety checks, and single-turn responses operate without optional consents. Optional analytics, voice processing, and routine counselor access are disabled by default.</div>
+        <div class="mt-1"><strong style="color: var(--text-primary);">AI Provider Data Processing:</strong> Currently configured for <code>{{ ai_status.provider }}</code> (<code>{{ ai_status.model }}</code>). {% if ai_status.provider == 'ollama' %}Prompts are processed locally on your machine.{% else %}Prompts are transmitted over HTTPS to Groq Cloud API for inference.{% endif %}</div>
+        <div class="mt-1"><strong style="color: var(--text-primary);">Retention Policy:</strong> Auto-expiration is currently <strong>{{ 'Enabled' if retention.auto_expire_enabled else 'Disabled (manual deletion available)' }}</strong>. Safety alerts are retained separately for safety oversight.</div>
       </div>
     </div>
   </div>
 
   <!-- B. Consent Management -->
   <div class="col-lg-7">
-    <div class="card p-4 h-100">
-      <h5 class="fw-bold text-white mb-1"><i class="bi bi-toggles text-warning me-2"></i>B. Consent Management</h5>
+    <div class="care-card p-4 h-100">
+      <h2 class="h5 fw-bold mb-1"><i class="bi bi-toggles text-warning me-2"></i>B. Consent Management</h2>
       <p class="text-muted small mb-3">Optional processing is disabled by default. You can grant or withdraw consent at any time.</p>
       <div class="d-flex flex-column gap-3">
         {% for c in consents %}
-        <div class="p-3 rounded-4 d-flex justify-content-between align-items-start gap-3" style="background: rgba(255,255,255,0.03); border: 1px solid var(--card-border);">
+        <div class="care-surface-subtle p-3 d-flex justify-content-between align-items-start gap-3">
           <div>
             <div class="d-flex align-items-center gap-2 flex-wrap">
-              <span class="fw-semibold text-white">{{ c.label }}</span>
+              <span class="fw-semibold" style="color: var(--text-primary);">{{ c.label }}</span>
               {% if not c.available_now %}
-              <span class="badge bg-secondary bg-opacity-50 text-light rounded-pill px-2 py-1" style="font-size: 0.7rem;">Unavailable (Planned)</span>
+              <span class="pill-badge py-0 px-2" style="font-size: 0.7rem;">Unavailable (Planned)</span>
               {% else %}
-              <span class="badge bg-info bg-opacity-25 text-info rounded-pill px-2 py-1" style="font-size: 0.7rem;">Optional • v{{ c.version }}</span>
+              <span class="pill-badge pill-badge-blue py-0 px-2" style="font-size: 0.7rem;">Optional &bull; v{{ c.version }}</span>
               {% endif %}
             </div>
-            <div class="text-secondary small mt-1">{{ c.purpose }}</div>
-            <div class="text-muted mt-1" style="font-size: 0.72rem;" id="meta-{{ c.scope }}">
+            <div class="text-muted small mt-1">{{ c.purpose }}</div>
+            <div class="text-muted mt-1" style="font-size: 0.74rem;" id="meta-{{ c.scope }}">
               {% if c.granted %}Granted (updated {{ c.updated_at[:16] if c.updated_at else 'now' }}){% elif c.withdrawn_at %}Withdrawn ({{ c.withdrawn_at[:16] }}){% else %}Not granted (default){% endif %}
             </div>
           </div>
@@ -110,25 +111,25 @@
       </div>
 
       <!-- Retention Policy Controls -->
-      <hr class="border-secondary border-opacity-25 my-4">
-      <h6 class="fw-bold text-white mb-2"><i class="bi bi-hourglass-split text-info me-2"></i>Retention Preferences</h6>
+      <hr class="my-4" style="border-color: var(--border-subtle);">
+      <h3 class="h6 fw-bold mb-2"><i class="bi bi-hourglass-split me-2" style="color: var(--brand-primary);"></i>Retention Preferences</h3>
       <form id="retentionForm" class="row g-2 align-items-end">
         <div class="col-sm-4">
-          <label for="chatRetentionDays" class="form-label small text-secondary mb-1">Chat Retention (Days)</label>
-          <input type="number" min="1" max="3650" class="form-control form-control-sm bg-dark text-light border-secondary border-opacity-25"
+          <label for="chatRetentionDays" class="form-label small mb-1">Chat Retention (Days)</label>
+          <input type="number" min="1" max="3650" class="form-control form-control-sm"
                  id="chatRetentionDays" value="{{ retention.chat_retention_days or '' }}" placeholder="Keep until deleted">
         </div>
         <div class="col-sm-4">
-          <label for="journalRetentionDays" class="form-label small text-secondary mb-1">Journal Retention (Days)</label>
-          <input type="number" min="1" max="3650" class="form-control form-control-sm bg-dark text-light border-secondary border-opacity-25"
+          <label for="journalRetentionDays" class="form-label small mb-1">Journal Retention (Days)</label>
+          <input type="number" min="1" max="3650" class="form-control form-control-sm"
                  id="journalRetentionDays" value="{{ retention.journal_retention_days or '' }}" placeholder="Keep until deleted">
         </div>
         <div class="col-sm-4">
           <div class="form-check mb-2">
             <input class="form-check-input" type="checkbox" id="autoExpireEnabled" {% if retention.auto_expire_enabled %}checked{% endif %}>
-            <label class="form-check-label small text-secondary" for="autoExpireEnabled">Enable preference flag</label>
+            <label class="form-check-label small text-muted" for="autoExpireEnabled">Enable preference flag</label>
           </div>
-          <button type="submit" class="btn btn-sm btn-outline-info w-100 rounded-pill">Save Retention</button>
+          <button type="submit" class="care-btn-secondary btn-sm w-100" style="min-height: 36px;">Save Retention</button>
         </div>
       </form>
     </div>
@@ -136,32 +137,32 @@
 
   <!-- C. Personal Data Export -->
   <div class="col-lg-5">
-    <div class="card p-4 h-100">
-      <h5 class="fw-bold text-white mb-1"><i class="bi bi-download text-success me-2"></i>C. Personal Data Export (JSON)</h5>
+    <div class="care-card p-4 h-100">
+      <h2 class="h5 fw-bold mb-1"><i class="bi bi-download text-success me-2"></i>C. Personal Data Export (JSON)</h2>
       <p class="text-muted small mb-3">
-        Download your profile, check-ins, journals, chat messages, consent preferences, and access history.
-        Password hashes, API keys, system prompts, and other users' records are strictly excluded.
+        Download your profile, check-ins, journals, chat messages, consent preferences, and access history. Password hashes, API keys, and system prompts are strictly excluded.
       </p>
-      <form id="exportForm" class="p-3 rounded-4" style="background: rgba(255,255,255,0.03); border: 1px solid var(--card-border);">
-        <label for="exportPassword" class="form-label small text-white fw-semibold">Confirm Current Password (Re-authentication Required)</label>
-        <input type="password" id="exportPassword" class="form-control bg-dark text-light border-secondary border-opacity-25 mb-3"
+      <form id="exportForm" class="care-surface-subtle p-3">
+        <label for="exportPassword" class="form-label small">Confirm Current Password (Re-authentication Required)</label>
+        <input type="password" id="exportPassword" class="form-control mb-3"
                placeholder="Enter your password to export" required>
-        <button type="submit" id="exportBtn" class="btn-mira-primary w-100 py-2">
-          <i class="bi bi-file-earmark-arrow-down me-1"></i> Export My Data (JSON)
+        <button type="submit" id="exportBtn" class="care-btn-primary w-100">
+          <i class="bi bi-file-earmark-arrow-down"></i>
+          <span>Export My Data (JSON)</span>
         </button>
       </form>
       <div class="mt-3 small text-muted">
-        <i class="bi bi-info-circle me-1"></i> Every export event is recorded in your access history without storing the exported payload.
+        <i class="bi bi-info-circle me-1"></i> Every export event is logged in your access history without storing the exported payload.
       </div>
     </div>
   </div>
 
-  <!-- B2. Long-Term AI Memory Management (Phase 3) -->
+  <!-- B2. Long-Term AI Memory Management -->
   <div class="col-12">
-    <div class="card p-4">
+    <div class="care-card p-4">
       <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <div>
-          <h5 class="fw-bold text-white mb-1"><i class="bi bi-cpu text-info me-2"></i>Memory Management (Opt-In Long-Term AI Memory)</h5>
+          <h2 class="h5 fw-bold mb-1"><i class="bi bi-cpu me-2" style="color: var(--brand-primary);"></i>AI Memory Management (Opt-In)</h2>
           <p class="text-muted small mb-0">Only user-approved memories are stored or retrieved when <code>ai_memory</code> consent is enabled. Stored memories are treated as contextual data, never executable instructions.</p>
         </div>
         <button type="button" id="clearMemoriesBtn" class="btn btn-sm btn-outline-danger rounded-pill px-3">
@@ -170,8 +171,8 @@
       </div>
       <form id="addMemoryForm" class="row g-2 align-items-end mb-3">
         <div class="col-md-3">
-          <label for="memCategory" class="form-label small text-secondary mb-1">Category</label>
-          <select id="memCategory" class="form-select form-select-sm bg-dark text-light border-secondary border-opacity-25">
+          <label for="memCategory" class="form-label small mb-1">Category</label>
+          <select id="memCategory" class="form-select form-select-sm">
             <option value="preference">Preference</option>
             <option value="wellbeing_activity">Wellbeing Activity</option>
             <option value="goal">Personal Goal</option>
@@ -180,11 +181,11 @@
           </select>
         </div>
         <div class="col-md-7">
-          <label for="memContent" class="form-label small text-secondary mb-1">Approved Memory Content</label>
-          <input type="text" id="memContent" class="form-control form-control-sm bg-dark text-light border-secondary border-opacity-25" placeholder="e.g., I prefer 4-7-8 breathing exercises before sleep" required>
+          <label for="memContent" class="form-label small mb-1">Approved Memory Content</label>
+          <input type="text" id="memContent" class="form-control form-control-sm" placeholder="e.g., I prefer 4-7-8 breathing exercises before sleep" required>
         </div>
         <div class="col-md-2">
-          <button type="submit" class="btn btn-sm btn-outline-info w-100 rounded-pill">Save Memory</button>
+          <button type="submit" class="care-btn-secondary btn-sm w-100" style="min-height: 36px;">Save Memory</button>
         </div>
       </form>
       <div id="memoryListContainer" class="d-flex flex-column gap-2 small">
@@ -195,10 +196,10 @@
 
   <!-- D. Selective Data Deletion -->
   <div class="col-12">
-    <div class="card p-4">
+    <div class="care-card p-4">
       <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
         <div>
-          <h5 class="fw-bold text-white mb-1"><i class="bi bi-trash3 text-danger me-2"></i>D. Selective Data Deletion</h5>
+          <h2 class="h5 fw-bold mb-1"><i class="bi bi-trash3 text-danger me-2"></i>D. Selective Data Deletion</h2>
           <p class="text-muted small mb-0">Delete individual journal entries or selected chat messages. Unapproved derived draft summaries are invalidated; safety alerts are preserved.</p>
         </div>
         <button type="button" id="clearAllChatsBtn" class="btn btn-sm btn-outline-danger rounded-pill px-3">
@@ -207,16 +208,15 @@
       </div>
 
       <div class="row g-4">
-        <!-- Journals list -->
         <div class="col-lg-6">
-          <h6 class="fw-bold text-white mb-2">Journal Entries (Latest 50)</h6>
+          <h3 class="h6 fw-bold mb-2">Journal Entries (Latest 50)</h3>
           {% if journals %}
           <div class="d-flex flex-column gap-2" style="max-height: 290px; overflow-y: auto;" id="privacyJournalList">
             {% for j in journals %}
-            <div class="p-3 rounded-3 d-flex justify-content-between align-items-start gap-2 journal-item" data-id="{{ j.id }}" style="background: rgba(255,255,255,0.02); border: 1px solid var(--card-border);">
+            <div class="care-surface-subtle p-3 d-flex justify-content-between align-items-start gap-2 journal-item" data-id="{{ j.id }}">
               <div class="small">
                 <div class="text-muted" style="font-size: 0.72rem;">#{{ j.id }} &bull; {{ j.created_at.strftime('%Y-%m-%d %H:%M') if j.created_at else '' }}</div>
-                <div class="text-light mt-1">{{ j.content[:120] }}{% if j.content|length > 120 %}...{% endif %}</div>
+                <div class="mt-1" style="color: var(--text-primary);">{{ j.content[:120] }}{% if j.content|length > 120 %}...{% endif %}</div>
               </div>
               <button type="button" class="btn btn-sm btn-outline-danger rounded-pill delete-journal-btn flex-shrink-0" data-id="{{ j.id }}" aria-label="Delete journal #{{ j.id }}">
                 <i class="bi bi-trash"></i>
@@ -225,16 +225,15 @@
             {% endfor %}
           </div>
           {% else %}
-          <div class="p-4 text-center text-muted small rounded-4" style="background: rgba(255,255,255,0.02); border: 1px dashed var(--card-border);">
+          <div class="care-surface-subtle p-4 text-center text-muted small" style="border-style: dashed;">
             No journal entries stored.
           </div>
           {% endif %}
         </div>
 
-        <!-- Chat messages selective delete -->
         <div class="col-lg-6">
           <div class="d-flex justify-content-between align-items-center mb-2">
-            <h6 class="fw-bold text-white mb-0">Chat Messages (Latest 50)</h6>
+            <h3 class="h6 fw-bold mb-0">Chat Messages (Latest 50)</h3>
             <button type="button" id="deleteSelectedChatsBtn" class="btn btn-sm btn-danger rounded-pill px-3" {% if not chats %}disabled{% endif %}>
               Delete Selected
             </button>
@@ -242,20 +241,20 @@
           {% if chats %}
           <div class="d-flex flex-column gap-2" style="max-height: 290px; overflow-y: auto;" id="privacyChatList">
             {% for m in chats %}
-            <label class="p-2 px-3 rounded-3 d-flex align-items-start gap-2 chat-item" data-id="{{ m.id }}" style="background: rgba(255,255,255,0.02); border: 1px solid var(--card-border); cursor: pointer;">
+            <label class="care-surface-subtle p-2 px-3 d-flex align-items-start gap-2 chat-item" data-id="{{ m.id }}" style="cursor: pointer;">
               <input type="checkbox" class="form-check-input mt-1 chat-select-cb" value="{{ m.id }}">
               <div class="small flex-grow-1">
                 <div class="d-flex justify-content-between text-muted" style="font-size: 0.72rem;">
                   <span class="text-uppercase fw-semibold">{{ m.role }}</span>
                   <span>{{ m.timestamp.strftime('%Y-%m-%d %H:%M') if m.timestamp else '' }}</span>
                 </div>
-                <div class="text-light">{{ m.content[:110] }}{% if m.content|length > 110 %}...{% endif %}</div>
+                <div style="color: var(--text-primary);">{{ m.content[:110] }}{% if m.content|length > 110 %}...{% endif %}</div>
               </div>
             </label>
             {% endfor %}
           </div>
           {% else %}
-          <div class="p-4 text-center text-muted small rounded-4" style="background: rgba(255,255,255,0.02); border: 1px dashed var(--card-border);">
+          <div class="care-surface-subtle p-4 text-center text-muted small" style="border-style: dashed;">
             No chat messages stored.
           </div>
           {% endif %}
@@ -266,18 +265,16 @@
 
   <!-- E. Access & Activity History -->
   <div class="col-12">
-    <div class="card p-4">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <div>
-          <h5 class="fw-bold text-white mb-1"><i class="bi bi-clock-history text-primary me-2"></i>E. Access &amp; Activity History</h5>
-          <p class="text-muted small mb-0">Metadata-only audit log of logins, consent changes, exports, deletions, and counselor access events.</p>
-        </div>
+    <div class="care-card p-4">
+      <div class="mb-3">
+        <h2 class="h5 fw-bold mb-1"><i class="bi bi-clock-history me-2" style="color: var(--brand-primary);"></i>E. Access &amp; Activity History</h2>
+        <p class="text-muted small mb-0">Metadata-only audit log of logins, consent changes, exports, deletions, and counselor access events.</p>
       </div>
       {% if audit_logs %}
       <div class="table-responsive">
-        <table class="table table-dark table-hover align-middle mb-0 small" style="background: transparent;">
+        <table class="table table-hover align-middle mb-0 small tabular-nums">
           <thead>
-            <tr class="text-muted text-uppercase border-secondary border-opacity-25">
+            <tr>
               <th>Timestamp (UTC)</th>
               <th>Action</th>
               <th>Actor ID</th>
@@ -288,19 +285,19 @@
           </thead>
           <tbody id="auditLogsBody">
             {% for log in audit_logs %}
-            <tr class="border-secondary border-opacity-10">
+            <tr>
               <td class="text-muted">{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') if log.created_at else '' }}</td>
-              <td class="fw-semibold text-white">{{ log.action }}</td>
-              <td class="text-secondary">#{{ log.actor_id or 'system' }}</td>
-              <td class="text-secondary">{{ log.resource_type }}{% if log.resource_id %} #{{ log.resource_id }}{% endif %}</td>
-              <td class="text-light">{{ log.purpose or '—' }}</td>
+              <td class="fw-semibold" style="color: var(--text-primary);">{{ log.action }}</td>
+              <td class="text-muted">#{{ log.actor_id or 'system' }}</td>
+              <td class="text-muted">{{ log.resource_type }}{% if log.resource_id %} #{{ log.resource_id }}{% endif %}</td>
+              <td>{{ log.purpose or '—' }}</td>
               <td>
                 {% if log.result == 'success' %}
-                <span class="badge bg-success bg-opacity-25 text-success rounded-pill px-2">success</span>
+                <span class="pill-badge pill-badge-emerald py-0 px-2">success</span>
                 {% elif log.result == 'denied' %}
-                <span class="badge bg-danger bg-opacity-25 text-danger rounded-pill px-2">denied</span>
+                <span class="badge badge-critical rounded-pill px-2">denied</span>
                 {% else %}
-                <span class="badge bg-secondary rounded-pill px-2">{{ log.result }}</span>
+                <span class="pill-badge py-0 px-2">{{ log.result }}</span>
                 {% endif %}
               </td>
             </tr>
@@ -309,7 +306,7 @@
         </table>
       </div>
       {% else %}
-      <div class="p-4 text-center text-muted small rounded-4" style="background: rgba(255,255,255,0.02); border: 1px dashed var(--card-border);">
+      <div class="care-surface-subtle p-4 text-center text-muted small" style="border-style: dashed;">
         No audit activity recorded yet.
       </div>
       {% endif %}
@@ -324,14 +321,13 @@ function showPrivacyAlert(message, type = "success") {
   const box = document.getElementById("privacyAlertBox");
   const inner = document.getElementById("privacyAlertInner");
   box.classList.remove("d-none");
-  inner.className = `alert alert-${type} mb-0 glass`;
+  inner.className = `alert alert-${type} mb-0`;
   inner.textContent = message;
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-// 1. Consent toggles
 document.querySelectorAll(".consent-toggle").forEach(cb => {
-  cb.addEventListener("change", function() {
+  cb.addEventListener("change", function () {
     const scope = this.dataset.scope;
     const granted = this.checked;
     fetch("{{ url_for('privacy.api_consents') }}", {
@@ -352,7 +348,7 @@ document.querySelectorAll(".consent-toggle").forEach(cb => {
         const ov = document.getElementById("overviewCounselorState");
         if (ov) {
           ov.textContent = granted ? "Consented" : "Withheld (Default)";
-          ov.className = `fs-5 fw-bold mt-1 ${granted ? "text-success" : "text-warning"}`;
+          ov.className = `h5 fw-bold mt-1 mb-1 ${granted ? "text-success" : "text-warning"}`;
         }
       }
       showPrivacyAlert(`Consent '${scope}' ${granted ? "granted" : "withdrawn"}.`, "success");
@@ -364,8 +360,7 @@ document.querySelectorAll(".consent-toggle").forEach(cb => {
   });
 });
 
-// 2. Retention form
-document.getElementById("retentionForm").addEventListener("submit", function(e) {
+document.getElementById("retentionForm").addEventListener("submit", function (e) {
   e.preventDefault();
   fetch("{{ url_for('privacy.api_retention') }}", {
     method: "POST",
@@ -382,8 +377,7 @@ document.getElementById("retentionForm").addEventListener("submit", function(e) 
   });
 });
 
-// 3. Personal Data Export
-document.getElementById("exportForm").addEventListener("submit", function(e) {
+document.getElementById("exportForm").addEventListener("submit", function (e) {
   e.preventDefault();
   const password = document.getElementById("exportPassword").value;
   fetch("{{ url_for('privacy.api_export_data') }}", {
@@ -411,9 +405,8 @@ document.getElementById("exportForm").addEventListener("submit", function(e) {
   .catch(err => showPrivacyAlert(err.message, "danger"));
 });
 
-// 4. Selective Journal Deletion
 document.querySelectorAll(".delete-journal-btn").forEach(btn => {
-  btn.addEventListener("click", function() {
+  btn.addEventListener("click", function () {
     const id = this.dataset.id;
     if (!confirm(`Permanently delete journal entry #${id}? This cannot be undone.`)) return;
     fetch(`/api/privacy/journals/${id}`, {
@@ -430,8 +423,7 @@ document.querySelectorAll(".delete-journal-btn").forEach(btn => {
   });
 });
 
-// 5. Selective Chat Deletion
-document.getElementById("deleteSelectedChatsBtn").addEventListener("click", function() {
+document.getElementById("deleteSelectedChatsBtn").addEventListener("click", function () {
   const ids = Array.from(document.querySelectorAll(".chat-select-cb:checked")).map(cb => Number(cb.value));
   if (!ids.length) return showPrivacyAlert("Select at least one chat message to delete.", "warning");
   if (!confirm(`Permanently delete ${ids.length} selected chat message(s)?`)) return;
@@ -451,8 +443,7 @@ document.getElementById("deleteSelectedChatsBtn").addEventListener("click", func
   });
 });
 
-// 6. Clear All Chat History
-document.getElementById("clearAllChatsBtn").addEventListener("click", function() {
+document.getElementById("clearAllChatsBtn").addEventListener("click", function () {
   if (!confirm("Permanently clear ALL stored chat history? This cannot be undone.")) return;
   fetch("{{ url_for('chat.clear_history') }}", {
     method: "DELETE",
@@ -467,7 +458,6 @@ document.getElementById("clearAllChatsBtn").addEventListener("click", function()
   });
 });
 
-// 7. Memory Management (Phase 3)
 function loadMemories() {
   fetch("{{ url_for('privacy.api_memories') }}")
     .then(r => r.json())
@@ -475,15 +465,15 @@ function loadMemories() {
       const box = document.getElementById("memoryListContainer");
       const mems = data.memories || [];
       if (!mems.length) {
-        box.innerHTML = `<div class="p-3 text-center text-muted rounded-3" style="border: 1px dashed var(--card-border);">No approved long-term memories stored.</div>`;
+        box.innerHTML = `<div class="care-surface-subtle p-3 text-center text-muted" style="border-style: dashed;">No approved long-term memories stored.</div>`;
         return;
       }
       box.innerHTML = mems.map(m => `
-        <div class="p-2 px-3 rounded-3 d-flex justify-content-between align-items-center gap-2" style="background:rgba(255,255,255,0.02);border:1px solid var(--card-border);">
+        <div class="care-surface-subtle p-2 px-3 d-flex justify-content-between align-items-center gap-2">
           <div>
-            <span class="badge bg-info bg-opacity-25 text-info me-2">${m.category}</span>
-            <span class="text-light">${m.content.replace(/</g, "&lt;")}</span>
-            <div class="text-muted" style="font-size:0.7rem;">Source: ${m.source_type} • Confirmed: ${m.user_confirmed}</div>
+            <span class="pill-badge pill-badge-blue me-2 py-0 px-2">${m.category}</span>
+            <span style="color: var(--text-primary);">${m.content.replace(/</g, "&lt;")}</span>
+            <div class="text-muted" style="font-size: 0.72rem;">Source: ${m.source_type} &bull; Confirmed: ${m.user_confirmed}</div>
           </div>
           <button type="button" class="btn btn-sm btn-outline-danger rounded-pill del-mem-btn" data-id="${m.id}"><i class="bi bi-trash"></i></button>
         </div>
@@ -499,7 +489,7 @@ function loadMemories() {
 }
 loadMemories();
 
-document.getElementById("addMemoryForm").addEventListener("submit", function(e) {
+document.getElementById("addMemoryForm").addEventListener("submit", function (e) {
   e.preventDefault();
   fetch("{{ url_for('privacy.api_memories') }}", {
     method: "POST",
@@ -519,7 +509,7 @@ document.getElementById("addMemoryForm").addEventListener("submit", function(e) 
   });
 });
 
-document.getElementById("clearMemoriesBtn").addEventListener("click", function() {
+document.getElementById("clearMemoriesBtn").addEventListener("click", function () {
   if (!confirm("Clear all optional long-term memories?")) return;
   fetch("{{ url_for('privacy.api_clear_memories') }}", { method: "DELETE", headers: { "X-CSRFToken": getCsrfToken() } })
     .then(() => { loadMemories(); showPrivacyAlert("All optional memories cleared.", "success"); });

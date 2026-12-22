@@ -1,54 +1,46 @@
 {% extends "base.html" %}
-{% block title %}Daily Check‑In – CareAI Capacity Monitor{% endblock %}
+{% block title %}Daily Check-In – CareAI Wellbeing Platform{% endblock %}
+{% block page_heading %}Daily Wellbeing Check-In{% endblock %}
 
 {% block content %}
 <div class="row g-4">
-  <!-- Left Column: Assessment Form & History -->
+  <!-- Left Column: Assessment Form, Results & History -->
   <div class="col-lg-7 col-xl-8">
-    <!-- Hero Banner Card (Mira Life Style) -->
-    <div class="hero-mira p-4 mb-4">
-      <div style="position: absolute; right: 0; top: 0; bottom: 0; width: 55%; background-image: url('{{ url_for('static', filename='img/healthy-mind.jpg') }}'); background-size: cover; background-position: center; opacity: 0.16; pointer-events: none; mask-image: linear-gradient(to right, transparent, black 65%); -webkit-mask-image: linear-gradient(to right, transparent, black 65%);"></div>
-
-      <div class="row g-0 align-items-center position-relative" style="z-index: 1;">
-        <div class="col-md-8 pe-md-3">
+    <!-- Header Summary -->
+    <div class="care-card p-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
           <div class="pill-badge pill-badge-warm mb-2">
-            <i class="bi bi-heart-pulse-fill"></i> Agent 3: Distress Normalization
+            <i class="bi bi-heart-pulse"></i> Distress Normalization
           </div>
-          <h2 class="hero-title text-white mb-2">Daily Wellbeing Check‑In</h2>
-          <p class="text-secondary small mb-0" style="line-height: 1.65; max-width: 520px;">
-            A mindful 60-second reflection to measure your 5 core indicators. CareAI computes a deterministic distress index (0.00 – 1.00) to protect your capacity before burnout sets in.
+          <h1 class="h4 fw-bold mb-1">Daily Wellbeing Check-In</h1>
+          <p class="text-muted small mb-0" style="max-width: 560px;">
+            Rate your 5 core wellbeing indicators on a 1–10 scale. CareAI computes a deterministic distress index (0.00–1.00) and coordinates multi-agent support.
           </p>
         </div>
-        <div class="col-md-4 d-none d-md-block text-center p-2">
-          <img src="{{ url_for('static', filename='img/checkin-hero.svg') }}" alt="Daily Check-In Illustration" class="img-fluid hero-hover" style="max-height: 160px; filter: drop-shadow(0 12px 24px rgba(0,0,0,0.5));">
+        <div class="care-surface-subtle px-4 py-3 text-end">
+          <div class="text-muted small fw-semibold text-uppercase" style="font-size: 0.7rem; letter-spacing: 0.05em;">Live Distress Index</div>
+          <div class="d-flex align-items-baseline justify-content-end gap-1 my-1">
+            <span id="previewScore" class="h3 fw-bold mb-0 tabular-nums" style="color: var(--text-primary);">0.26</span>
+            <span class="text-muted small">/ 1.00</span>
+          </div>
+          <span id="previewBadge" class="badge badge-low text-uppercase px-2 py-1 rounded-pill">Low</span>
         </div>
       </div>
     </div>
 
     <!-- Check-in Form Card -->
-    <div class="card p-4 mb-4">
-      <!-- Live Score Badge Preview -->
-      <div class="p-3 mb-4 rounded-4 d-flex justify-content-between align-items-center" style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border);">
-        <div>
-          <span class="text-muted small d-block fw-semibold text-uppercase tracking-wider">Real-Time Distress Indicator</span>
-          <span id="previewScore" class="fs-4 fw-bold text-white">0.26</span>
-          <span class="text-muted small">/ 1.00</span>
-        </div>
-        <div>
-          <span id="previewBadge" class="badge badge-low text-uppercase px-3 py-2 fs-6 rounded-pill">Low</span>
-        </div>
-      </div>
-
+    <div class="care-card p-4 mb-4">
       <form id="checkinForm">
         <!-- Metric 1: Mood -->
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center mb-1">
-            <label class="form-label fw-semibold text-white mb-0">
+            <label for="mood" class="form-label mb-0">
               <i class="bi bi-emoji-smile text-success me-1"></i> Overall Mood (Higher is Better)
             </label>
-            <span id="moodVal" class="pill-badge pill-badge-emerald py-1 px-2">7 / 10</span>
+            <span id="moodVal" class="pill-badge pill-badge-emerald tabular-nums">7 / 10</span>
           </div>
-          <input type="range" class="form-range metric-slider" id="mood" min="1" max="10" value="7">
+          <input type="range" class="form-range metric-slider" id="mood" name="mood" min="1" max="10" value="7">
           <div class="d-flex justify-content-between text-muted small">
             <span>1 (Depleted / Exhausted)</span>
             <span>10 (Optimistic / Energized)</span>
@@ -58,14 +50,14 @@
         <!-- Metric 2: Anxiety -->
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center mb-1">
-            <label class="form-label fw-semibold text-white mb-0">
+            <label for="anxiety" class="form-label mb-0">
               <i class="bi bi-heart-pulse text-warning me-1"></i> Anxiety Level (Lower is Better)
             </label>
-            <span id="anxietyVal" class="pill-badge pill-badge-warm py-1 px-2">3 / 10</span>
+            <span id="anxietyVal" class="pill-badge pill-badge-warm tabular-nums">3 / 10</span>
           </div>
-          <input type="range" class="form-range metric-slider" id="anxiety" min="1" max="10" value="3">
+          <input type="range" class="form-range metric-slider" id="anxiety" name="anxiety" min="1" max="10" value="3">
           <div class="d-flex justify-content-between text-muted small">
-            <span>1 (Calm & Serene)</span>
+            <span>1 (Calm &amp; Serene)</span>
             <span>10 (Severe Panic / Agitation)</span>
           </div>
         </div>
@@ -73,116 +65,114 @@
         <!-- Metric 3: Stress -->
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center mb-1">
-            <label class="form-label fw-semibold text-white mb-0">
+            <label for="stress" class="form-label mb-0">
               <i class="bi bi-lightning text-danger me-1"></i> Stress Level (Lower is Better)
             </label>
-            <span id="stressVal" class="pill-badge py-1 px-2 text-danger" style="background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.3);">4 / 10</span>
+            <span id="stressVal" class="pill-badge badge-critical tabular-nums">4 / 10</span>
           </div>
-          <input type="range" class="form-range metric-slider" id="stress" min="1" max="10" value="4">
+          <input type="range" class="form-range metric-slider" id="stress" name="stress" min="1" max="10" value="4">
           <div class="d-flex justify-content-between text-muted small">
             <span>1 (Fully in Control)</span>
-            <span>10 (Overwhelmed / Imminent Burnout)</span>
+            <span>10 (Overwhelmed / Burnout Risk)</span>
           </div>
         </div>
 
         <!-- Metric 4: Sleep Quality -->
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center mb-1">
-            <label class="form-label fw-semibold text-white mb-0">
-              <i class="bi bi-moon-stars text-info me-1"></i> Sleep Quality (Higher is Better)
+            <label for="sleep_quality" class="form-label mb-0">
+              <i class="bi bi-moon-stars text-primary me-1"></i> Sleep Quality (Higher is Better)
             </label>
-            <span id="sleepVal" class="pill-badge pill-badge-blue py-1 px-2">8 / 10</span>
+            <span id="sleepVal" class="pill-badge pill-badge-blue tabular-nums">8 / 10</span>
           </div>
-          <input type="range" class="form-range metric-slider" id="sleep_quality" min="1" max="10" value="8">
+          <input type="range" class="form-range metric-slider" id="sleep_quality" name="sleep_quality" min="1" max="10" value="8">
           <div class="d-flex justify-content-between text-muted small">
             <span>1 (Insomnia / Fragmented)</span>
-            <span>10 (Deep / Fully Restorative)</span>
+            <span>10 (Deep / Restorative)</span>
           </div>
         </div>
 
         <!-- Metric 5: Isolation -->
         <div class="mb-4">
           <div class="d-flex justify-content-between align-items-center mb-1">
-            <label class="form-label fw-semibold text-white mb-0">
-              <i class="bi bi-people text-primary me-1"></i> Social Isolation (Lower is Better)
+            <label for="isolation_score" class="form-label mb-0">
+              <i class="bi bi-people text-info me-1"></i> Social Isolation (Lower is Better)
             </label>
-            <span id="isolationVal" class="pill-badge py-1 px-2 text-info" style="background: rgba(6, 182, 212, 0.15); border-color: rgba(6, 182, 212, 0.3);">2 / 10</span>
+            <span id="isolationVal" class="pill-badge tabular-nums">2 / 10</span>
           </div>
-          <input type="range" class="form-range metric-slider" id="isolation_score" min="1" max="10" value="2">
+          <input type="range" class="form-range metric-slider" id="isolation_score" name="isolation_score" min="1" max="10" value="2">
           <div class="d-flex justify-content-between text-muted small">
-            <span>1 (Connected & Supported)</span>
-            <span>10 (Completely Cut Off / Isolated)</span>
+            <span>1 (Connected &amp; Supported)</span>
+            <span>10 (Completely Isolated)</span>
           </div>
         </div>
 
-        <button type="submit" id="submitCheckinBtn" class="btn-mira-primary w-100 py-3 mt-2 fs-6">
-          <i class="bi bi-check2-circle me-1"></i> Save Assessment & Run Multi-Agent Evaluation
+        <button type="submit" id="submitCheckinBtn" class="care-btn-primary w-100 py-2">
+          <i class="bi bi-check2-circle"></i>
+          <span>Save Assessment &amp; Run Multi-Agent Evaluation</span>
         </button>
       </form>
     </div>
 
-    <!-- Multi-Agent Evaluation Feedback Card (Shown after submit) -->
-    <div id="resultCard" class="card p-4 mb-4 d-none">
+    <!-- Multi-Agent Evaluation Feedback Card -->
+    <div id="resultCard" class="care-card p-4 mb-4 d-none">
       <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
         <div class="d-flex align-items-center gap-2">
-          <img src="{{ url_for('static', filename='img/bot-avatar.svg') }}" alt="CareAI" width="36" height="36" class="rounded-circle">
+          <img src="{{ url_for('static', filename='img/bot-avatar.svg') }}" alt="CareAI" width="34" height="34" class="rounded-circle">
           <div>
-            <h4 class="fw-bold mb-0 text-white">Multi-Agent AI Evaluation</h4>
-            <span class="text-muted small">Real-time LangGraph multi-agent clinical coordination</span>
+            <h2 class="h5 fw-bold mb-0">Multi-Agent AI Evaluation</h2>
+            <span class="text-muted small">LangGraph multi-agent wellbeing synthesis</span>
           </div>
         </div>
         <div id="evalStatusBadge">
-          <span class="badge bg-success bg-opacity-25 text-success rounded-pill px-3 py-1">
-            <i class="bi bi-check-circle-fill me-1"></i>Multi-Agent Coordinated
+          <span class="pill-badge pill-badge-emerald">
+            <i class="bi bi-check-circle-fill"></i> Multi-Agent Coordinated
           </span>
         </div>
       </div>
-      
-      <!-- Multi-Agent Execution Trace -->
+
+      <!-- Agent Pipeline Contributions -->
       <div class="mb-4">
-        <span class="text-muted small d-block mb-2 text-uppercase fw-semibold" style="letter-spacing: 0.5px; font-size: 0.75rem;">
-          <i class="bi bi-diagram-3 me-1 text-info"></i>Agent Pipeline Contributions & Verification
-        </span>
+        <div class="text-muted small text-uppercase fw-semibold mb-2" style="font-size: 0.72rem; letter-spacing: 0.05em;">
+          <i class="bi bi-diagram-3 me-1"></i>Agent Pipeline Contributions
+        </div>
         <div id="agentPipelineContainer" class="d-flex flex-column gap-2"></div>
       </div>
 
-      <div id="safetyBanner" class="alert alert-danger d-none mb-3 border-danger rounded-4">
-        <h5 class="alert-heading fw-bold d-flex align-items-center gap-2">
-          <img src="{{ url_for('static', filename='img/support-icon.svg') }}" alt="Support" width="28" height="28">
-          Safety Concern Flagged
-        </h5>
+      <div id="safetyBanner" class="care-crisis-strip d-none mb-4">
+        <div class="fw-bold text-danger mb-1"><i class="bi bi-shield-exclamation me-1"></i>Safety Concern Flagged</div>
         <p id="safetyText" class="mb-0 small"></p>
       </div>
 
       <div class="mb-4">
-        <span class="text-muted small d-block mb-2 text-uppercase fw-semibold" style="letter-spacing: 0.5px; font-size: 0.75rem;">
-          <i class="bi bi-chat-quote me-1" style="color: var(--accent-warm);"></i>Supportive AI Synthesis Guidance
-        </span>
-        <div class="p-3 rounded-4" style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border);">
-          <p id="agentResponse" class="mb-0 text-light" style="line-height: 1.65;"></p>
+        <div class="text-muted small text-uppercase fw-semibold mb-2" style="font-size: 0.72rem; letter-spacing: 0.05em;">
+          <i class="bi bi-chat-quote me-1"></i>Supportive AI Synthesis Guidance
+        </div>
+        <div class="care-surface-subtle p-3">
+          <p id="agentResponse" class="mb-0" style="color: var(--text-primary); line-height: 1.6;"></p>
         </div>
       </div>
 
-      <h6 class="fw-bold text-muted small text-uppercase mb-2 tracking-wider">
-        <i class="bi bi-heart-pulse me-1 text-warning"></i>Recommended Wellbeing Exercises
-      </h6>
+      <h3 class="h6 fw-bold text-muted text-uppercase mb-2" style="font-size: 0.75rem; letter-spacing: 0.05em;">
+        <i class="bi bi-heart-pulse me-1"></i>Recommended Wellbeing Exercises
+      </h3>
       <div id="recommendationsList" class="d-flex flex-column gap-2 mb-3"></div>
 
       <div class="text-end">
-        <a href="{{ url_for('dashboard.dashboard') }}" class="btn-mira-outline btn-sm text-decoration-none">
-          <i class="bi bi-arrow-left me-1"></i> Return to Dashboard
+        <a href="{{ url_for('dashboard.dashboard') }}" class="care-btn-secondary btn-sm">
+          <i class="bi bi-arrow-left"></i> Return to Overview
         </a>
       </div>
     </div>
 
     <!-- Recent Check-Ins History -->
-    <div class="card p-4">
-      <h5 class="fw-bold mb-3 text-white"><i class="bi bi-clock-history me-1" style="color: var(--accent-warm);"></i> Assessment History</h5>
+    <div class="care-card p-4">
+      <h2 class="h5 fw-bold mb-3"><i class="bi bi-clock-history me-2" style="color: var(--brand-primary);"></i>Assessment History</h2>
       {% if recent_checkins %}
       <div class="table-responsive">
-        <table class="table table-dark table-hover table-sm align-middle">
+        <table class="table table-hover table-sm align-middle tabular-nums mb-0">
           <thead>
-            <tr class="text-muted small">
+            <tr>
               <th>Date</th>
               <th>Mood</th>
               <th>Anxiety</th>
@@ -196,13 +186,13 @@
           <tbody>
             {% for c in recent_checkins %}
             <tr>
-              <td>{{ c.timestamp.strftime('%b %d, %H:%M') if c.timestamp else '' }}</td>
-              <td><span class="badge bg-success bg-opacity-20 text-success rounded-pill">{{ c.mood }}/10</span></td>
-              <td><span class="badge bg-warning bg-opacity-20 text-warning rounded-pill">{{ c.anxiety }}/10</span></td>
-              <td><span class="badge bg-danger bg-opacity-20 text-danger rounded-pill">{{ c.stress }}/10</span></td>
-              <td><span class="badge bg-info bg-opacity-20 text-info rounded-pill">{{ c.sleep_quality }}/10</span></td>
-              <td><span class="badge bg-secondary bg-opacity-20 text-light rounded-pill">{{ c.isolation_score }}/10</span></td>
-              <td class="fw-bold" style="color: var(--accent-warm);">{{ "%.2f"|format(c.distress_score) if c.distress_score is not none else '--' }}</td>
+              <td class="text-muted small">{{ c.timestamp.strftime('%b %d, %H:%M') if c.timestamp else '' }}</td>
+              <td><span class="pill-badge pill-badge-emerald py-0 px-2">{{ c.mood }}/10</span></td>
+              <td><span class="pill-badge pill-badge-warm py-0 px-2">{{ c.anxiety }}/10</span></td>
+              <td><span class="pill-badge badge-critical py-0 px-2">{{ c.stress }}/10</span></td>
+              <td><span class="pill-badge pill-badge-blue py-0 px-2">{{ c.sleep_quality }}/10</span></td>
+              <td><span class="pill-badge py-0 px-2">{{ c.isolation_score }}/10</span></td>
+              <td class="fw-bold" style="color: var(--text-primary);">{{ "%.2f"|format(c.distress_score) if c.distress_score is not none else '--' }}</td>
               <td>
                 {% set l = c.distress_level or 'low' %}
                 <span class="badge badge-{{ l }} text-uppercase small rounded-pill">{{ l }}</span>
@@ -213,61 +203,50 @@
         </table>
       </div>
       {% else %}
-        <p class="text-muted small mb-0">No check-ins recorded yet.</p>
+        <p class="text-muted small mb-0">No check-ins recorded yet. Submit your first daily check-in above.</p>
       {% endif %}
     </div>
   </div>
 
-  <!-- Right Sidebar: Mira Breathing Visualizer & Context -->
+  <!-- Right Sidebar: Breathing Visualizer & Context -->
   <div class="col-lg-5 col-xl-4">
     <div class="d-flex flex-column gap-4">
-      <!-- Card 1: Mira Zen Breathing Visualizer -->
-      <div class="card overflow-hidden card-hover">
-        <div class="img-container-overflow">
-          <img src="{{ url_for('static', filename='img/mindfulness-breathing.jpg') }}" alt="Breathing Visualizer" class="card-img-top-cover">
-        </div>
-        <div class="p-4">
-          <h5 class="fw-bold text-white mb-2"><i class="bi bi-wind text-info me-2"></i>Calm Breathing Visualizer</h5>
-          <p class="text-muted small mb-3">Sync your inhalation and exhalation with the rhythm below before rating your state.</p>
-          
-          <div class="breathing-box my-3">
-            <div class="breathing-circle">
-              <span class="text-white small fw-bold">BREATHE</span>
-            </div>
-            <span class="pill-badge pill-badge-warm small py-1 px-3">Inhale 4s &bull; Hold 7s &bull; Exhale 8s</span>
-          </div>
+      <div class="care-card p-4">
+        <h2 class="h6 fw-bold mb-2"><i class="bi bi-wind text-info me-2"></i>Calm Breathing Visualizer</h2>
+        <p class="text-muted small mb-3">Sync your breath with the 4-7-8 rhythm below before rating your state.</p>
 
-          <div class="text-muted small" style="line-height: 1.55;">
-            <i class="bi bi-info-circle text-primary me-1"></i> Controlled breathing stimulates the vagus nerve, immediately signaling safety to the autonomic nervous system.
+        <div class="breathing-box my-3">
+          <div class="breathing-circle">
+            <span class="small fw-bold" style="color: var(--brand-primary);">BREATHE</span>
           </div>
+          <span class="pill-badge pill-badge-warm">Inhale 4s &bull; Hold 7s &bull; Exhale 8s</span>
+        </div>
+
+        <div class="text-muted small" style="line-height: 1.55;">
+          <i class="bi bi-info-circle me-1" style="color: var(--brand-primary);"></i> Slow, controlled exhalations help stimulate parasympathetic calming before self-reflection.
         </div>
       </div>
 
-      <!-- Card 2: Scientific Significance -->
-      <div class="card overflow-hidden card-hover">
-        <div class="img-container-overflow">
-          <img src="{{ url_for('static', filename='img/calm-nature-lake.jpg') }}" alt="Clinical Science" class="card-img-top-cover">
-        </div>
-        <div class="p-4">
-          <h5 class="fw-bold text-white mb-2"><i class="bi bi-journal-medical text-primary me-2"></i>Why Daily Metrics Matter</h5>
-          <p class="text-muted small mb-3" style="line-height: 1.6;">
-            Mental capacity fluctuates subtly. By normalizing your structured ratings, Agent 3 detects micro-shifts in distress trajectory before acute burnout or depression can settle in.
-          </p>
-          <ul class="text-muted small ps-3 mb-0" style="line-height: 1.65;">
-            <li class="mb-1"><strong>Mood & Sleep:</strong> Foundations of emotional resilience.</li>
-            <li class="mb-1"><strong>Anxiety & Stress:</strong> Indicators of sympathetic nervous overdrive.</li>
-            <li><strong>Isolation:</strong> Leading predictor of persistent distress.</li>
-          </ul>
-        </div>
+      <div class="care-card p-4">
+        <h2 class="h6 fw-bold mb-2"><i class="bi bi-journal-medical me-2" style="color: var(--brand-primary);"></i>Why Daily Metrics Matter</h2>
+        <p class="text-muted small mb-3" style="line-height: 1.6;">
+          Tracking structured ratings over time helps identify subtle shifts in personal capacity before burnout builds.
+        </p>
+        <ul class="text-muted small ps-3 mb-0" style="line-height: 1.65;">
+          <li class="mb-1"><strong>Mood &amp; Sleep:</strong> Foundations of emotional resilience.</li>
+          <li class="mb-1"><strong>Anxiety &amp; Stress:</strong> Signals of nervous system load.</li>
+          <li><strong>Isolation:</strong> Key indicator of social support needs.</li>
+        </ul>
       </div>
 
-      <!-- Card 3: Confidential Isolation -->
-      <div class="card p-4 card-hover">
+      <div class="care-card p-4">
         <div class="d-flex align-items-center gap-3">
-          <img src="{{ url_for('static', filename='img/support-icon.svg') }}" alt="Confidential" width="48" height="48">
+          <span class="p-3 rounded-3" style="background: var(--status-success-bg); color: var(--status-success);">
+            <i class="bi bi-shield-lock fs-5"></i>
+          </span>
           <div>
-            <h6 class="fw-bold text-white mb-1">Confidential & Isolated</h6>
-            <p class="text-muted small mb-0">Your daily entries are kept exclusively in your isolated encrypted account.</p>
+            <h3 class="h6 fw-bold mb-1">Confidential &amp; Isolated</h3>
+            <p class="text-muted small mb-0">Your check-in history stays strictly within your personal account.</p>
           </div>
         </div>
       </div>
@@ -297,11 +276,10 @@ function computePreview() {
                 ((i - 1) / 9) * 0.15 +
                 ((10 - sl) / 9) * 0.10;
 
-  const scoreFixed = score.toFixed(2);
-  document.getElementById("previewScore").innerText = scoreFixed;
+  document.getElementById("previewScore").innerText = score.toFixed(2);
 
   const badge = document.getElementById("previewBadge");
-  badge.className = "badge text-uppercase px-3 py-2 fs-6 rounded-pill ";
+  badge.className = "badge text-uppercase px-2 py-1 rounded-pill ";
   if (score < 0.35) {
     badge.className += "badge-low";
     badge.innerText = "Low Distress";
@@ -320,14 +298,13 @@ function computePreview() {
 document.querySelectorAll(".metric-slider").forEach(el => {
   el.addEventListener("input", computePreview);
 });
-
 computePreview();
 
-document.getElementById("checkinForm").addEventListener("submit", function(e) {
+document.getElementById("checkinForm").addEventListener("submit", function (e) {
   e.preventDefault();
   const btn = document.getElementById("submitCheckinBtn");
   btn.disabled = true;
-  btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Running LangGraph Multi-Agent Workflow...`;
+  btn.innerHTML = `<span class="spinner-border spinner-border-sm"></span><span>Running Multi-Agent Evaluation...</span>`;
 
   const payload = {
     mood: parseInt(document.getElementById("mood").value),
@@ -348,13 +325,12 @@ document.getElementById("checkinForm").addEventListener("submit", function(e) {
   .then(r => r.json())
   .then(data => {
     btn.disabled = false;
-    btn.innerHTML = `<i class="bi bi-check2-circle me-1"></i> Save Assessment & Run Multi-Agent Evaluation`;
+    btn.innerHTML = `<i class="bi bi-check2-circle"></i><span>Save Assessment &amp; Run Multi-Agent Evaluation</span>`;
 
     const card = document.getElementById("resultCard");
     card.classList.remove("d-none");
     document.getElementById("agentResponse").innerText = data.response || "Assessment processed successfully.";
 
-    // 1. Render Multi-Agent Execution Pipeline Trace
     const pipelineContainer = document.getElementById("agentPipelineContainer");
     const evalBadge = document.getElementById("evalStatusBadge");
     if (data.multi_agent_evaluation) {
@@ -362,32 +338,31 @@ document.getElementById("checkinForm").addEventListener("submit", function(e) {
       const total = evalData.total_agents || 5;
       const successful = evalData.successful_agents || total;
       evalBadge.innerHTML = `
-        <span class="badge bg-success bg-opacity-25 text-success rounded-pill px-3 py-1">
-          <i class="bi bi-check-circle-fill me-1"></i>${successful}/${total} Agents Verified
+        <span class="pill-badge pill-badge-emerald">
+          <i class="bi bi-check-circle-fill"></i> ${successful}/${total} Agents Verified
         </span>
       `;
 
       if (evalData.trace && evalData.trace.length > 0) {
         pipelineContainer.innerHTML = evalData.trace.map((t, idx) => `
-          <div class="p-3 rounded-4 d-flex align-items-start gap-3" style="background: rgba(255, 255, 255, 0.025); border: 1px solid var(--card-border);">
-            <div class="p-2 rounded-circle mt-1" style="background: rgba(11, 132, 254, 0.12); color: var(--accent-blue);">
-              <i class="bi bi-cpu-fill" style="font-size: 0.9rem;"></i>
-            </div>
+          <div class="care-surface-subtle p-3 d-flex align-items-start gap-3">
+            <span class="p-2 rounded-3" style="background: var(--status-info-bg); color: var(--status-info);">
+              <i class="bi bi-cpu"></i>
+            </span>
             <div class="flex-grow-1">
-              <div class="d-flex align-items-center justify-content-between mb-1">
-                <span class="fw-bold text-white small">${idx + 1}. ${escapeHtml(t.agent)}</span>
-                <span class="badge ${t.status === 'failed' ? 'bg-danger bg-opacity-25 text-danger' : 'bg-success bg-opacity-25 text-success'} rounded-pill px-2 py-1" style="font-size: 0.7rem; text-transform: uppercase;">
-                  ${escapeHtml(t.status)} • ${Number(t.duration_ms || 0).toFixed(1)} ms
+              <div class="d-flex align-items-center justify-content-between mb-1 gap-2 flex-wrap">
+                <span class="fw-bold small" style="color: var(--text-primary);">${idx + 1}. ${escapeHtml(t.agent)}</span>
+                <span class="pill-badge ${t.status === 'failed' ? 'badge-critical' : 'pill-badge-emerald'} py-0 px-2" style="font-size: 0.7rem; text-transform: uppercase;">
+                  ${escapeHtml(t.status)} &bull; ${Number(t.duration_ms || 0).toFixed(1)} ms
                 </span>
               </div>
-              <p class="text-muted small mb-0" style="line-height: 1.55; font-size: 0.82rem;">${escapeHtml(t.contribution)}</p>
+              <p class="text-muted small mb-0">${escapeHtml(t.contribution)}</p>
             </div>
           </div>
         `).join("");
       }
     }
 
-    // 2. Safety Concern Banner
     const safetyBanner = document.getElementById("safetyBanner");
     const isOverride = data.priority_override || (data.safety_alert && data.safety_alert.is_urgent);
     if (isOverride) {
@@ -398,22 +373,14 @@ document.getElementById("checkinForm").addEventListener("submit", function(e) {
       safetyBanner.classList.add("d-none");
     }
 
-    // 3. Recommended Wellbeing Exercises (Proper Object Field Extraction)
     const recsList = document.getElementById("recommendationsList");
     recsList.innerHTML = "";
     if (data.recommendations && Array.isArray(data.recommendations) && data.recommendations.length > 0) {
       data.recommendations.forEach((r, idx) => {
         const item = document.createElement("div");
-        item.className = "p-3 rounded-4 small text-light";
-        item.style.background = "rgba(255, 255, 255, 0.03)";
-        item.style.border = "1px solid var(--card-border)";
+        item.className = "care-surface-subtle p-3 small";
 
-        let title = "";
-        let description = "";
-        let category = "";
-        let duration = "";
-        let benefit = "";
-
+        let title = "", description = "", category = "", duration = "", benefit = "";
         if (typeof r === "object" && r !== null) {
           title = r.title || r.name || `Exercise ${idx + 1}`;
           description = r.steps || r.description || "";
@@ -428,23 +395,23 @@ document.getElementById("checkinForm").addEventListener("submit", function(e) {
         let badgeHtml = "";
         if (category || duration) {
           const metaParts = [category, duration].filter(Boolean).map(escapeHtml).join(" &bull; ");
-          badgeHtml = `<span class="badge bg-secondary bg-opacity-25 text-warning rounded-pill px-2 py-1 ms-2" style="font-size: 0.72rem;">${metaParts}</span>`;
+          badgeHtml = `<span class="pill-badge pill-badge-warm py-0 px-2">${metaParts}</span>`;
         }
 
         item.innerHTML = `
-          <div class="d-flex align-items-center justify-content-between mb-1">
-            <span class="fw-bold text-white fs-6">${idx + 1}. ${escapeHtml(title)}</span>
+          <div class="d-flex align-items-center justify-content-between mb-1 gap-2 flex-wrap">
+            <span class="fw-bold" style="color: var(--text-primary);">${idx + 1}. ${escapeHtml(title)}</span>
             ${badgeHtml}
           </div>
-          ${description ? `<p class="text-light opacity-90 small mb-1" style="line-height: 1.6;">${escapeHtml(description)}</p>` : ""}
-          ${benefit ? `<div class="text-muted small fst-italic" style="font-size: 0.75rem;"><strong class="text-info fw-semibold">Why it helps:</strong> ${escapeHtml(benefit)}</div>` : ""}
+          ${description ? `<p class="text-muted small mb-1">${escapeHtml(description)}</p>` : ""}
+          ${benefit ? `<div class="text-muted small fst-italic"><strong>Why it helps:</strong> ${escapeHtml(benefit)}</div>` : ""}
         `;
         recsList.appendChild(item);
       });
     } else {
       recsList.innerHTML = `
-        <div class="p-3 rounded-4 small text-muted text-center" style="background: rgba(255, 255, 255, 0.02); border: 1px dashed var(--card-border);">
-          <i class="bi bi-info-circle me-1 text-info"></i> No targeted coping exercises required at this time. Continue maintaining your balanced wellbeing routine.
+        <div class="care-surface-subtle p-3 small text-muted text-center">
+          <i class="bi bi-info-circle me-1"></i> No targeted coping exercises required at this time.
         </div>
       `;
     }
@@ -453,7 +420,7 @@ document.getElementById("checkinForm").addEventListener("submit", function(e) {
   })
   .catch(err => {
     btn.disabled = false;
-    btn.innerHTML = `<i class="bi bi-check2-circle me-1"></i> Save Assessment & Run Multi-Agent Evaluation`;
+    btn.innerHTML = `<i class="bi bi-check2-circle"></i><span>Save Assessment &amp; Run Multi-Agent Evaluation</span>`;
     alert("Error submitting check-in: " + err);
   });
 });

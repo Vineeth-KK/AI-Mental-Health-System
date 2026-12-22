@@ -1,79 +1,78 @@
 {% extends "base.html" %}
-{% block title %}Counselor Portal & Crisis Triage – CareAI{% endblock %}
+{% block title %}Counselor Portal – CareAI Wellbeing Platform{% endblock %}
+{% block page_heading %}Counselor Portal &amp; Triage{% endblock %}
 
 {% block content %}
 <div class="row g-4">
+  <!-- Header -->
   <div class="col-12">
-    <!-- Hero Banner Card (Mira Life Style) -->
-    <div class="hero-mira p-4 mb-4">
-      <div style="position: absolute; right: 0; top: 0; bottom: 0; width: 50%; background-image: url('{{ url_for('static', filename='img/calm-nature-lake.jpg') }}'); background-size: cover; background-position: center; opacity: 0.15; pointer-events: none; mask-image: linear-gradient(to right, transparent, black 65%); -webkit-mask-image: linear-gradient(to right, transparent, black 65%);"></div>
-
-      <div class="row g-0 align-items-center position-relative" style="z-index: 1;">
-        <div class="col-md-9 pe-md-4">
-          <div class="pill-badge pill-badge-warm mb-2">
-            <i class="bi bi-shield-check text-success"></i> Authorized Clinical Portal &bull; Role: {{ current_user.role|capitalize }}
+    <div class="care-card p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+          <div class="pill-badge pill-badge-emerald mb-2">
+            <i class="bi bi-shield-check"></i> Authorized Clinical Portal &bull; Role: {{ current_user.role|capitalize }}
           </div>
-          <h2 class="hero-title text-white mb-2">Human Counselor Triage & Caseload Monitoring</h2>
-          <p class="text-secondary small mb-0" style="line-height: 1.65; max-width: 650px;">
-            Confidential multi-agent triage terminal for reviewing urgent safety indicators, exploring longitudinal crisis narratives, and generating AI-assisted trauma case notes.
+          <h1 class="h4 fw-bold mb-1">Human Counselor Triage &amp; Caseload Monitoring</h1>
+          <p class="text-muted small mb-0" style="max-width: 680px;">
+            Confidential triage workspace for reviewing safety indicators, exploring consented longitudinal trajectories, and completing human-in-the-loop (HITL) case reviews.
           </p>
         </div>
-        <div class="col-md-3 d-none d-md-block text-center p-2">
-          <img src="{{ url_for('static', filename='img/support-icon.svg') }}" alt="Clinical Portal" width="100" height="100" style="filter: drop-shadow(0 8px 16px rgba(0,0,0,0.5));">
-        </div>
+        <button type="button" class="care-btn-secondary btn-sm" onclick="window.location.reload()" style="min-height: 36px;">
+          <i class="bi bi-arrow-clockwise"></i> Refresh
+        </button>
       </div>
     </div>
+  </div>
 
-    <!-- Quick Metrics Row -->
-    <div class="row g-3 mb-4">
-      <div class="col-sm-6 col-lg-3">
-        <div class="card p-3 card-hover" style="border-left: 3px solid #f43f5e;">
-          <span class="text-muted small text-uppercase fw-semibold" style="letter-spacing: 0.5px; font-size: 0.75rem;">Unresolved Alerts</span>
-          <div class="d-flex align-items-center justify-content-between mt-2">
-            <h3 class="fw-bold mb-0 text-white">{{ unresolved_count }}</h3>
-            <span class="badge rounded-pill bg-danger bg-opacity-25 text-danger px-3 py-1">Immediate Review</span>
-          </div>
-        </div>
-      </div>
-      <div class="col-sm-6 col-lg-3">
-        <div class="card p-3 card-hover" style="border-left: 3px solid #f59e0b;">
-          <span class="text-muted small text-uppercase fw-semibold" style="letter-spacing: 0.5px; font-size: 0.75rem;">Under Clinical Review</span>
-          <div class="d-flex align-items-center justify-content-between mt-2">
-            <h3 class="fw-bold mb-0 text-white">{{ in_review_count }}</h3>
-            <span class="badge rounded-pill bg-warning bg-opacity-25 text-warning px-3 py-1">In Progress</span>
-          </div>
-        </div>
-      </div>
-      <div class="col-sm-6 col-lg-3">
-        <div class="card p-3 card-hover" style="border-left: 3px solid #10b981;">
-          <span class="text-muted small text-uppercase fw-semibold" style="letter-spacing: 0.5px; font-size: 0.75rem;">Resolved Alerts</span>
-          <div class="d-flex align-items-center justify-content-between mt-2">
-            <h3 class="fw-bold mb-0 text-white">{{ resolved_count }}</h3>
-            <span class="badge rounded-pill bg-success bg-opacity-25 text-success px-3 py-1">Closed</span>
-          </div>
-        </div>
-      </div>
-      <div class="col-sm-6 col-lg-3">
-        <div class="card p-3 card-hover" style="border-left: 3px solid #06b6d4;">
-          <span class="text-muted small text-uppercase fw-semibold" style="letter-spacing: 0.5px; font-size: 0.75rem;">Active Caseload</span>
-          <div class="d-flex align-items-center justify-content-between mt-2">
-            <h3 class="fw-bold mb-0 text-white">{{ patient_summaries|length }}</h3>
-            <span class="badge rounded-pill bg-info bg-opacity-25 text-info px-3 py-1">Monitored</span>
-          </div>
-        </div>
+  <!-- Quick Metrics Row (Semantic left-border status stripes) -->
+  <div class="col-sm-6 col-lg-3">
+    <div class="care-card p-3 h-100" style="border-left: 4px solid var(--status-danger);">
+      <span class="text-muted small text-uppercase fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.04em;">Unresolved Alerts</span>
+      <div class="d-flex align-items-center justify-content-between mt-2">
+        <h2 class="h3 fw-bold mb-0 tabular-nums">{{ unresolved_count }}</h2>
+        <span class="badge badge-critical rounded-pill px-2 py-1">Immediate Review</span>
       </div>
     </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="care-card p-3 h-100" style="border-left: 4px solid var(--status-warning);">
+      <span class="text-muted small text-uppercase fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.04em;">Under Clinical Review</span>
+      <div class="d-flex align-items-center justify-content-between mt-2">
+        <h2 class="h3 fw-bold mb-0 tabular-nums">{{ in_review_count }}</h2>
+        <span class="badge badge-moderate rounded-pill px-2 py-1">In Progress</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="care-card p-3 h-100" style="border-left: 4px solid var(--status-success);">
+      <span class="text-muted small text-uppercase fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.04em;">Resolved Alerts</span>
+      <div class="d-flex align-items-center justify-content-between mt-2">
+        <h2 class="h3 fw-bold mb-0 tabular-nums">{{ resolved_count }}</h2>
+        <span class="badge badge-low rounded-pill px-2 py-1">Closed</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="care-card p-3 h-100" style="border-left: 4px solid var(--brand-primary);">
+      <span class="text-muted small text-uppercase fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.04em;">Active Caseload</span>
+      <div class="d-flex align-items-center justify-content-between mt-2">
+        <h2 class="h3 fw-bold mb-0 tabular-nums">{{ patient_summaries|length }}</h2>
+        <span class="pill-badge pill-badge-blue py-0 px-2">Monitored</span>
+      </div>
+    </div>
+  </div>
 
-    <!-- Active Safety Alerts Section -->
-    <div class="card p-4 mb-4">
+  <!-- Active Safety Alerts Section -->
+  <div class="col-12">
+    <div class="care-card p-4">
       <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
         <div>
-          <h5 class="fw-bold text-white mb-1"><i class="bi bi-bell-fill text-danger me-2"></i>Safety Risk Indicators & Crisis Alerts</h5>
-          <span class="text-muted small">Real-time alerts flagged by Agent 5 (Safety Agent)</span>
+          <h2 class="h5 fw-bold mb-1"><i class="bi bi-bell-fill text-danger me-2"></i>Safety Risk Indicators &amp; Crisis Alerts</h2>
+          <span class="text-muted small">Real-time alerts flagged by Safety Guardrail</span>
         </div>
         <div class="d-flex align-items-center gap-2">
           <label for="alertFilterSelect" class="text-muted small mb-0 d-none d-sm-inline">Filter:</label>
-          <select id="alertFilterSelect" class="form-select form-select-sm bg-dark text-light border-secondary border-opacity-25 rounded-pill px-3" style="width: auto;">
+          <select id="alertFilterSelect" class="form-select form-select-sm" style="width: auto;">
             <option value="all">All Statuses</option>
             <option value="unresolved">Unresolved</option>
             <option value="in_review">In Review</option>
@@ -84,12 +83,12 @@
 
       {% if alerts and alerts|length > 0 %}
       <div class="table-responsive">
-        <table class="table table-dark table-hover align-middle mb-0" id="alertsTable" style="background: transparent;">
+        <table class="table table-hover align-middle mb-0 tabular-nums" id="alertsTable">
           <thead>
-            <tr class="text-muted small text-uppercase border-secondary border-opacity-25">
+            <tr>
               <th>ID</th>
-              <th>Patient</th>
-              <th>Risk Severity</th>
+              <th>User</th>
+              <th>Severity</th>
               <th>Trigger Reason</th>
               <th>Timestamp</th>
               <th>Status</th>
@@ -99,42 +98,42 @@
           <tbody>
             {% for a in alerts %}
             {% set cur_status = a.status if a.status else ('resolved' if a.resolved else 'unresolved') %}
-            <tr class="border-secondary border-opacity-10 alert-row" data-status="{{ cur_status }}" data-username="{{ a.user.username|lower if a.user else '' }}">
+            <tr class="alert-row" data-status="{{ cur_status }}" data-username="{{ a.user.username|lower if a.user else '' }}">
               <td class="text-muted small">#{{ a.id }}</td>
               <td>
-                <a href="{{ url_for('counselor.patient_detail', user_id=a.user_id) }}" class="text-decoration-none text-light fw-semibold">
-                  <i class="bi bi-person me-1 text-info"></i> {{ a.user.username if a.user else 'Patient #' ~ a.user_id }}
+                <a href="{{ url_for('counselor.patient_detail', user_id=a.user_id) }}" class="text-decoration-none fw-semibold" style="color: var(--text-primary);">
+                  <i class="bi bi-person me-1" style="color: var(--brand-primary);"></i>{{ a.user.username if a.user else 'User #' ~ a.user_id }}
                 </a>
               </td>
               <td>
                 {% if a.risk_level == 'critical' %}
-                  <span class="badge bg-danger rounded-pill px-3 py-1 text-uppercase fw-bold">Critical</span>
+                  <span class="badge badge-critical rounded-pill px-2 py-1 text-uppercase">Critical</span>
                 {% elif a.risk_level == 'high' %}
-                  <span class="badge bg-warning bg-opacity-75 text-dark rounded-pill px-3 py-1 text-uppercase fw-bold">High</span>
+                  <span class="badge badge-high rounded-pill px-2 py-1 text-uppercase">High</span>
                 {% else %}
-                  <span class="badge bg-secondary rounded-pill px-3 py-1 text-uppercase">Moderate</span>
+                  <span class="badge badge-moderate rounded-pill px-2 py-1 text-uppercase">Moderate</span>
                 {% endif %}
               </td>
-              <td class="small text-light" style="max-width: 300px;">{{ a.message }}</td>
+              <td class="small" style="max-width: 300px; color: var(--text-primary);">{{ a.message }}</td>
               <td class="small text-muted">{{ a.created_at.strftime('%Y-%m-%d %H:%M') if a.created_at else '' }}</td>
               <td>
                 {% if cur_status == 'resolved' %}
-                  <span class="badge bg-success bg-opacity-25 text-success rounded-pill px-2 py-1">Resolved</span>
+                  <span class="badge badge-low rounded-pill px-2 py-1">Resolved</span>
                 {% elif cur_status == 'in_review' %}
-                  <span class="badge bg-warning bg-opacity-25 text-warning rounded-pill px-2 py-1">In Review</span>
+                  <span class="badge badge-moderate rounded-pill px-2 py-1">In Review</span>
                 {% else %}
-                  <span class="badge bg-danger bg-opacity-25 text-danger rounded-pill px-2 py-1">Unresolved</span>
+                  <span class="badge badge-critical rounded-pill px-2 py-1">Unresolved</span>
                 {% endif %}
               </td>
               <td>
                 <div class="d-flex align-items-center gap-2">
-                  <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3 py-1 btn-triage"
+                  <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 btn-triage"
                           data-id="{{ a.id }}"
                           data-status="{{ cur_status }}"
                           data-notes="{{ a.counselor_notes|default('', true)|e }}">
                     Triage
                   </button>
-                  <a href="{{ url_for('counselor.patient_detail', user_id=a.user_id) }}" class="btn btn-sm btn-mira-primary rounded-pill px-3 py-1">
+                  <a href="{{ url_for('counselor.patient_detail', user_id=a.user_id) }}" class="care-btn-primary btn-sm rounded-pill px-3" style="min-height: 32px; padding: 0.25rem 0.75rem;">
                     Review Case
                   </a>
                 </div>
@@ -147,31 +146,30 @@
       {% else %}
       <div class="text-center py-4 text-muted">
         <i class="bi bi-check-circle fs-2 text-success d-block mb-2"></i>
-        <span>No active safety alerts. All patient safety evaluations are currently clear.</span>
+        <span>No active safety alerts. All safety evaluations are currently clear.</span>
       </div>
       {% endif %}
     </div>
+  </div>
 
-    <!-- Patient Caseload Overview -->
-    <div class="card p-4">
+  <!-- Patient Caseload Overview -->
+  <div class="col-12">
+    <div class="care-card p-4">
       <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
         <div>
-          <h5 class="fw-bold text-white mb-1"><i class="bi bi-people-fill text-info me-2"></i>Patient Caseload & Longitudinal Trajectories</h5>
-          <span class="text-muted small">Live distress scores and regression slopes computed by Agent 4</span>
+          <h2 class="h5 fw-bold mb-1"><i class="bi bi-people-fill me-2" style="color: var(--brand-primary);"></i>Assigned Caseload &amp; Longitudinal Trajectories</h2>
+          <span class="text-muted small">Consent-gated distress scores and regression slopes</span>
         </div>
         <div class="d-flex align-items-center gap-2">
-          <input type="text" id="patientSearchInput" class="form-control form-control-sm bg-dark text-light border-secondary border-opacity-25 rounded-pill px-3" placeholder="Filter patient ID or name..." style="width: 220px;">
-          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="window.location.reload()">
-            <i class="bi bi-arrow-clockwise me-1"></i>Refresh
-          </button>
+          <input type="text" id="patientSearchInput" class="form-control form-control-sm rounded-pill px-3" placeholder="Filter user ID or name..." style="width: 220px;">
         </div>
       </div>
 
       {% if patient_summaries and patient_summaries|length > 0 %}
       <div class="table-responsive">
-        <table class="table table-dark table-hover align-middle mb-0" id="patientCaseloadTable" style="background: transparent;">
+        <table class="table table-hover align-middle mb-0 tabular-nums" id="patientCaseloadTable">
           <thead>
-            <tr class="text-muted small text-uppercase border-secondary border-opacity-25">
+            <tr>
               <th>ID</th>
               <th>Username</th>
               <th>Current Distress</th>
@@ -183,17 +181,17 @@
           </thead>
           <tbody>
             {% for ps in patient_summaries %}
-            <tr class="border-secondary border-opacity-10 patient-row" data-id="{{ ps.patient.id }}" data-username="{{ ps.patient.username|lower }}">
+            <tr class="patient-row" data-id="{{ ps.patient.id }}" data-username="{{ ps.patient.username|lower }}">
               <td class="text-muted small">#{{ ps.patient.id }}</td>
               <td>
-                <span class="fw-semibold text-white">{{ ps.patient.username }}</span>
-                <span class="d-block text-muted small" style="font-size: 0.75rem;">Registered: {{ ps.patient.registered_on.strftime('%Y-%m-%d') if ps.patient.registered_on else '' }}</span>
+                <span class="fw-semibold" style="color: var(--text-primary);">{{ ps.patient.username }}</span>
+                <span class="d-block text-muted small" style="font-size: 0.74rem;">Registered: {{ ps.patient.registered_on.strftime('%Y-%m-%d') if ps.patient.registered_on else '' }}</span>
               </td>
               <td>
                 {% if not ps.consent_granted %}
-                  <span class="badge bg-secondary bg-opacity-50 text-light rounded-pill px-2 py-1">Withheld</span>
+                  <span class="pill-badge py-0 px-2">Withheld</span>
                 {% elif ps.distress_score != 'N/A' %}
-                  <span class="fw-bold text-light">{{ ps.distress_score }}</span> / 1.00
+                  <span class="fw-bold" style="color: var(--text-primary);">{{ ps.distress_score }}</span> / 1.00
                 {% else %}
                   <span class="text-muted small">No check-in</span>
                 {% endif %}
@@ -211,27 +209,27 @@
               </td>
               <td>
                 {% if not ps.consent_granted %}
-                  <span class="badge bg-secondary rounded-pill px-3 py-1">Consent Required</span>
+                  <span class="pill-badge py-0 px-2">Consent Required</span>
                 {% elif ps.trend == 'improving' %}
-                  <span class="badge bg-success bg-opacity-25 text-success rounded-pill px-3 py-1">Improving</span>
+                  <span class="badge badge-low rounded-pill px-2 py-1">Improving</span>
                 {% elif ps.trend == 'worsening' %}
-                  <span class="badge bg-danger bg-opacity-25 text-danger rounded-pill px-3 py-1">Worsening</span>
+                  <span class="badge badge-critical rounded-pill px-2 py-1">Worsening</span>
                 {% elif ps.trend == 'insufficient_data' %}
-                  <span class="badge bg-secondary rounded-pill px-3 py-1">Insufficient Data</span>
+                  <span class="pill-badge py-0 px-2">Insufficient Data</span>
                 {% else %}
-                  <span class="badge bg-warning bg-opacity-25 text-warning rounded-pill px-3 py-1">Stable</span>
+                  <span class="badge badge-moderate rounded-pill px-2 py-1">Stable</span>
                 {% endif %}
               </td>
               <td>
                 {% if ps.unresolved_alerts > 0 %}
-                  <span class="badge bg-danger rounded-pill px-2 py-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ ps.unresolved_alerts }} Unresolved</span>
+                  <span class="badge badge-critical rounded-pill px-2 py-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>{{ ps.unresolved_alerts }} Unresolved</span>
                 {% else %}
                   <span class="text-muted small">{{ ps.alerts_count }} alert(s)</span>
                 {% endif %}
               </td>
               <td>
-                <a href="{{ url_for('counselor.patient_detail', user_id=ps.patient.id) }}" class="btn btn-sm btn-outline-info rounded-pill px-3">
-                  <i class="bi bi-folder2-open me-1"></i> Patient File
+                <a href="{{ url_for('counselor.patient_detail', user_id=ps.patient.id) }}" class="care-btn-secondary btn-sm rounded-pill px-3" style="min-height: 32px; padding: 0.25rem 0.75rem;">
+                  <i class="bi bi-folder2-open"></i> Open File
                 </a>
               </td>
             </tr>
@@ -240,7 +238,75 @@
         </table>
       </div>
       {% else %}
-      <p class="text-muted small mb-0">No active patients registered yet.</p>
+      <p class="text-muted small mb-0">No active users assigned yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Phase 5: Explainable Alert Queue & HITL Reviews -->
+  <div class="col-lg-6">
+    <div class="care-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-bold mb-0"><i class="bi bi-list-check text-warning me-2"></i>Explainable Alert Queue</h2>
+        <span class="pill-badge pill-badge-warm">Rule-Based Triage</span>
+      </div>
+      {% if prioritized_alerts %}
+      <div class="d-flex flex-column gap-2">
+        {% for pa in prioritized_alerts[:6] %}
+        <div class="care-surface-subtle p-3">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="fw-semibold" style="color: var(--text-primary);">Alert #{{ pa.alert_id }} &bull; User #{{ pa.user_id }}</span>
+            <span class="badge badge-critical rounded-pill px-2">{{ pa.category|upper }} ({{ pa.status }})</span>
+          </div>
+          <div class="small mt-1" style="color: var(--brand-primary);">{{ pa.reason }}</div>
+          <div class="small text-muted">{{ pa.supporting_evidence }}</div>
+          <div class="text-muted" style="font-size: 0.72rem;">{{ pa.limitations }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="p-4 text-center text-muted small">No safety alerts in queue.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="care-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-bold mb-0"><i class="bi bi-person-check me-2" style="color: var(--brand-primary);"></i>Consented Caseload &amp; HITL Reviews</h2>
+        <span class="pill-badge pill-badge-blue">Human Review Required</span>
+      </div>
+      {% if assigned_overview %}
+      <div class="d-flex flex-column gap-2 mb-3">
+        {% for ap in assigned_overview %}
+        <div class="care-surface-subtle p-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <div>
+            <div class="fw-semibold" style="color: var(--text-primary);">{{ ap.username }}</div>
+            <div class="small text-muted">14d Check-ins: {{ ap.checkin_count_14d }} &bull; Plan: {{ ap.plan_progress_pct if ap.plan_progress_pct is not none else 'None' }}% &bull; Review: {{ ap.latest_review_status }}</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-primary rounded-pill gen-intel-summary-btn" data-uid="{{ ap.user_id }}">Draft Case Summary</button>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="care-surface-subtle p-3 text-center text-muted small mb-3">No users have granted routine counselor access consent.</div>
+      {% endif %}
+
+      {% if authorized_pending_reviews %}
+      <div class="small fw-semibold mb-2" style="color: var(--text-primary);">AI-Assisted Drafts Awaiting Human Review</div>
+      {% for rev in authorized_pending_reviews[:4] %}
+      <div class="care-surface-subtle p-2 px-3 mb-2">
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="small fw-medium" style="color: var(--text-primary);">Draft #{{ rev.id }} (User #{{ rev.user_id }})</span>
+          <span class="badge badge-moderate rounded-pill px-2">{{ rev.status }}</span>
+        </div>
+        <div class="d-flex gap-1 mt-2">
+          <button type="button" class="btn btn-sm btn-outline-success rounded-pill hitl-btn" data-sid="{{ rev.id }}" data-st="approved">Approve</button>
+          <button type="button" class="btn btn-sm btn-outline-primary rounded-pill hitl-btn" data-sid="{{ rev.id }}" data-st="reviewed">Mark Reviewed</button>
+          <button type="button" class="btn btn-sm btn-outline-danger rounded-pill hitl-btn" data-sid="{{ rev.id }}" data-st="rejected">Reject</button>
+        </div>
+      </div>
+      {% endfor %}
       {% endif %}
     </div>
   </div>
@@ -249,29 +315,29 @@
 <!-- Triage Status Modal -->
 <div class="modal fade" id="alertModal" tabindex="-1" aria-labelledby="alertModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content" style="background: var(--card-bg, #1a1b23); border: 1px solid var(--card-border); border-radius: var(--radius-lg, 16px);">
-      <div class="modal-header border-secondary border-opacity-25">
-        <h6 class="modal-title text-white fw-bold" id="alertModalLabel"><i class="bi bi-pencil-square text-warning me-2"></i>Update Alert Triage Status</h6>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title h6 fw-bold" id="alertModalLabel"><i class="bi bi-pencil-square text-warning me-2"></i>Update Alert Triage Status</h3>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body">
         <input type="hidden" id="modalAlertId">
         <div class="mb-3">
-          <label class="form-label text-light small fw-semibold">Review Status</label>
-          <select id="modalAlertStatus" class="form-select bg-dark text-light border-secondary border-opacity-25">
+          <label for="modalAlertStatus" class="form-label small">Review Status</label>
+          <select id="modalAlertStatus" class="form-select">
             <option value="unresolved">Unresolved (Immediate attention)</option>
             <option value="in_review">In Review (Counselor engaged)</option>
             <option value="resolved">Resolved (Triage complete / safety verified)</option>
           </select>
         </div>
         <div class="mb-3">
-          <label class="form-label text-light small fw-semibold">Counselor Case Notes</label>
-          <textarea id="modalAlertNotes" class="form-control bg-dark text-light border-secondary border-opacity-25" rows="4" placeholder="Document clinical review steps taken, safety plan verification, or outreach notes..."></textarea>
+          <label for="modalAlertNotes" class="form-label small">Counselor Case Notes</label>
+          <textarea id="modalAlertNotes" class="form-control" rows="4" placeholder="Document review steps taken, safety plan verification, or outreach notes..."></textarea>
         </div>
       </div>
-      <div class="modal-footer border-secondary border-opacity-25">
-        <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn-mira-primary px-4" id="saveAlertStatusBtn">Save Review</button>
+      <div class="modal-footer">
+        <button type="button" class="care-btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="care-btn-primary btn-sm" id="saveAlertStatusBtn">Save Review</button>
       </div>
     </div>
   </div>
@@ -291,48 +357,37 @@ function openAlertModal(alertId, currentStatus, notes) {
   modalInstance.show();
 }
 
-document.addEventListener("DOMContentLoaded", function() {
-  // 1. Triage modal buttons
-  document.querySelectorAll(".btn-triage").forEach(function(btn) {
-    btn.addEventListener("click", function() {
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll(".btn-triage").forEach(function (btn) {
+    btn.addEventListener("click", function () {
       openAlertModal(this.dataset.id, this.dataset.status, this.dataset.notes);
     });
   });
 
-  // 2. Alert Status Filter
   const alertFilter = document.getElementById("alertFilterSelect");
   if (alertFilter) {
-    alertFilter.addEventListener("change", function() {
+    alertFilter.addEventListener("change", function () {
       const selected = this.value;
-      document.querySelectorAll(".alert-row").forEach(function(row) {
-        if (selected === "all" || row.dataset.status === selected) {
-          row.style.display = "";
-        } else {
-          row.style.display = "none";
-        }
+      document.querySelectorAll(".alert-row").forEach(function (row) {
+        row.style.display = (selected === "all" || row.dataset.status === selected) ? "" : "none";
       });
     });
   }
 
-  // 3. Patient Search Filter
   const patientSearch = document.getElementById("patientSearchInput");
   if (patientSearch) {
-    patientSearch.addEventListener("input", function() {
+    patientSearch.addEventListener("input", function () {
       const term = this.value.trim().toLowerCase();
-      document.querySelectorAll(".patient-row").forEach(function(row) {
+      document.querySelectorAll(".patient-row").forEach(function (row) {
         const id = (row.dataset.id || "").toLowerCase();
         const username = (row.dataset.username || "").toLowerCase();
-        if (!term || id.includes(term) || username.includes(term)) {
-          row.style.display = "";
-        } else {
-          row.style.display = "none";
-        }
+        row.style.display = (!term || id.includes(term) || username.includes(term)) ? "" : "none";
       });
     });
   }
 });
 
-document.getElementById("saveAlertStatusBtn").addEventListener("click", function() {
+document.getElementById("saveAlertStatusBtn").addEventListener("click", function () {
   const alertId = document.getElementById("modalAlertId").value;
   const status = document.getElementById("modalAlertStatus").value;
   const notes = document.getElementById("modalAlertNotes").value;
@@ -362,85 +417,13 @@ document.getElementById("saveAlertStatusBtn").addEventListener("click", function
     alert("Network error: " + err);
   });
 });
-</script>
 
-<!-- Phase 5: Advanced Counselor Intelligence & HITL Review -->
-<div class="row g-4 mt-2">
-  <div class="col-lg-6">
-    <div class="card p-4 h-100">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold text-white mb-0"><i class="bi bi-list-check text-warning me-2"></i>Explainable Alert Review Queue</h5>
-        <span class="badge bg-warning bg-opacity-25 text-warning rounded-pill px-2 py-1">Rule-Based Triage</span>
-      </div>
-      {% if prioritized_alerts %}
-      <div class="d-flex flex-column gap-2">
-        {% for pa in prioritized_alerts[:6] %}
-        <div class="p-3 rounded-3" style="background:rgba(255,255,255,0.03); border:1px solid var(--card-border);">
-          <div class="d-flex justify-content-between align-items-center">
-            <span class="fw-semibold text-white">Alert #{{ pa.alert_id }} &bull; User #{{ pa.user_id }}</span>
-            <span class="badge bg-danger bg-opacity-25 text-danger">{{ pa.category|upper }} ({{ pa.status }})</span>
-          </div>
-          <div class="small text-info mt-1">{{ pa.reason }}</div>
-          <div class="small text-secondary">{{ pa.supporting_evidence }}</div>
-          <div class="text-muted" style="font-size:0.72rem;">{{ pa.limitations }}</div>
-        </div>
-        {% endfor %}
-      </div>
-      {% else %}
-      <div class="p-4 text-center text-muted small">No safety alerts in queue.</div>
-      {% endif %}
-    </div>
-  </div>
-
-  <div class="col-lg-6">
-    <div class="card p-4 h-100">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold text-white mb-0"><i class="bi bi-person-check text-info me-2"></i>Consented Caseload &amp; HITL Reviews</h5>
-        <span class="badge bg-info bg-opacity-25 text-info rounded-pill px-2 py-1">Human Review Required</span>
-      </div>
-      {% if assigned_overview %}
-      <div class="d-flex flex-column gap-2 mb-3">
-        {% for ap in assigned_overview %}
-        <div class="p-2 px-3 rounded-3 d-flex flex-wrap justify-content-between align-items-center gap-2" style="background:rgba(255,255,255,0.03); border:1px solid var(--card-border);">
-          <div>
-            <div class="fw-semibold text-white">{{ ap.username }}</div>
-            <div class="small text-secondary">14d Check-ins: {{ ap.checkin_count_14d }} &bull; Plan: {{ ap.plan_progress_pct if ap.plan_progress_pct is not none else 'None' }}% &bull; Review: {{ ap.latest_review_status }}</div>
-          </div>
-          <button class="btn btn-sm btn-outline-info rounded-pill gen-intel-summary-btn" data-uid="{{ ap.user_id }}">Draft Case Summary</button>
-        </div>
-        {% endfor %}
-      </div>
-      {% else %}
-      <div class="p-3 text-center text-muted small mb-3">No patients have granted routine counselor access consent.</div>
-      {% endif %}
-
-      {% if authorized_pending_reviews %}
-      <div class="small fw-semibold text-white mb-2">AI-Assisted Drafts Awaiting Human Review</div>
-      {% for rev in authorized_pending_reviews[:4] %}
-      <div class="p-2 px-3 rounded-3 mb-2" style="background:rgba(0,0,0,0.22); border:1px solid var(--card-border);">
-        <div class="d-flex justify-content-between align-items-center">
-          <span class="small text-white">Draft #{{ rev.id }} (User #{{ rev.user_id }})</span>
-          <span class="badge bg-warning bg-opacity-25 text-warning">{{ rev.status }}</span>
-        </div>
-        <div class="d-flex gap-1 mt-2">
-          <button class="btn btn-xs btn-sm btn-outline-success rounded-pill hitl-btn" data-sid="{{ rev.id }}" data-st="approved">Approve</button>
-          <button class="btn btn-xs btn-sm btn-outline-info rounded-pill hitl-btn" data-sid="{{ rev.id }}" data-st="reviewed">Mark Reviewed</button>
-          <button class="btn btn-xs btn-sm btn-outline-danger rounded-pill hitl-btn" data-sid="{{ rev.id }}" data-st="rejected">Reject</button>
-        </div>
-      </div>
-      {% endfor %}
-      {% endif %}
-    </div>
-  </div>
-</div>
-
-<script>
 document.querySelectorAll('.gen-intel-summary-btn').forEach(btn => {
   btn.addEventListener('click', async () => {
     const res = await fetch(`/api/counselor/intelligence/case-summary/${btn.dataset.uid}`, {
       method: 'POST',
-      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken()},
-      body: JSON.stringify({days: 30})
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+      body: JSON.stringify({ days: 30 })
     });
     if (res.ok) window.location.reload();
   });
@@ -450,8 +433,8 @@ document.querySelectorAll('.hitl-btn').forEach(btn => {
   btn.addEventListener('click', async () => {
     const res = await fetch(`/api/counselor/review/${btn.dataset.sid}`, {
       method: 'POST',
-      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken()},
-      body: JSON.stringify({review_status: btn.dataset.st, ai_feedback: btn.dataset.st === 'rejected' ? 'needs_correction' : 'accurate'})
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+      body: JSON.stringify({ review_status: btn.dataset.st, ai_feedback: btn.dataset.st === 'rejected' ? 'needs_correction' : 'accurate' })
     });
     if (res.ok) window.location.reload();
   });

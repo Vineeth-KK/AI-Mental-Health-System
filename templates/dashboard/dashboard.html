@@ -1,56 +1,70 @@
 {% extends "base.html" %}
-{% block title %}Dashboard – CareAI Capacity Monitor{% endblock %}
+{% block title %}Dashboard – CareAI Wellbeing Platform{% endblock %}
+{% block page_heading %}Wellbeing Overview{% endblock %}
 
 {% block content %}
 <div class="row g-4">
-  <!-- Mira Life Inspired Hero Section: "Start from within" -->
+  <!-- Personal Greeting & Quick Actions -->
   <div class="col-12">
-    <div class="hero-mira p-4 p-md-5">
-      <!-- Ambient nature backdrop photo with soft gradient mask -->
-      <div style="position: absolute; right: 0; top: 0; bottom: 0; width: 65%; background-image: url('{{ url_for('static', filename='img/calm-nature-lake.jpg') }}'); background-size: cover; background-position: center; opacity: 0.16; pointer-events: none; mask-image: linear-gradient(to right, transparent, black 65%); -webkit-mask-image: linear-gradient(to right, transparent, black 65%);"></div>
-
-      <div class="row g-0 align-items-center position-relative" style="z-index: 1;">
-        <div class="col-lg-8 pe-lg-4">
-          <div class="pill-badge pill-badge-warm mb-3">
-            <span class="spinner-grow spinner-grow-sm" role="status" aria-hidden="true" style="width: 8px; height: 8px;"></span>
-            Six-Agent LangGraph System &bull; Active
+    <div class="care-card p-4 p-md-5">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+          <div class="pill-badge pill-badge-emerald mb-3">
+            <i class="bi bi-check-circle-fill"></i>
+            <span>Six-Agent LangGraph Support &bull; Active</span>
           </div>
-          <h1 class="hero-title text-white mb-3">
-            CareAI. <span style="color: var(--accent-warm);">Start from within.</span>
+          <h1 class="mb-2" style="font-size: clamp(1.65rem, 2.5vw, 2.2rem);">
+            Welcome back, {{ current_user.username }}
           </h1>
-          <p class="text-secondary fs-5 mb-4" style="max-width: 660px; line-height: 1.65; font-weight: 400;">
-            Welcome back, <strong class="text-white">{{ current_user.username }}</strong>. A dedicated, private space to understand your true emotional capacity, track real-time longitudinal distress, and find your calm.
+          <p class="text-muted mb-4" style="max-width: 640px; line-height: 1.6;">
+            Your private space to monitor emotional capacity, review longitudinal wellbeing patterns, and reflect with transparent AI support.
           </p>
-          <div class="d-flex flex-wrap gap-3">
-            <a href="{{ url_for('checkin.checkin_page') }}" class="btn-mira-primary text-decoration-none d-inline-flex align-items-center gap-2">
-              <i class="bi bi-heart-pulse-fill"></i> Log Daily Check‑In
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('checkin.checkin_page') }}" class="care-btn-primary">
+              <i class="bi bi-heart-pulse"></i> Log Daily Check-In
             </a>
-            <a href="{{ url_for('journal.journal_page') }}" class="btn-mira-outline text-decoration-none d-inline-flex align-items-center gap-2">
+            <a href="{{ url_for('journal.journal_page') }}" class="care-btn-secondary">
               <i class="bi bi-pencil-square"></i> Reflect in Journal
             </a>
-            <a href="{{ url_for('chat.chat_page') }}" class="btn-mira-blue text-decoration-none d-inline-flex align-items-center gap-2">
-              <i class="bi bi-chat-heart-fill"></i> Talk with CareAI
+            <a href="{{ url_for('chat.chat_page') }}" class="care-btn-secondary">
+              <i class="bi bi-chat-heart"></i> Talk with CareAI
             </a>
           </div>
         </div>
-        <div class="col-lg-4 d-none d-lg-block text-center p-3">
-          <img src="{{ url_for('static', filename='img/dashboard-banner.svg') }}" alt="Dashboard Capacity Overview" class="img-fluid hero-hover" style="max-height: 200px; filter: drop-shadow(0 16px 32px rgba(0,0,0,0.6));">
+        <div class="col-lg-4 d-none d-lg-flex justify-content-end">
+          <div class="p-3 rounded-4 w-100" style="background-color: var(--bg-subtle); border: 1px solid var(--border-subtle); max-width: 300px;">
+            <div class="small fw-semibold text-muted text-uppercase mb-2" style="letter-spacing: 0.05em;">Quick Snapshot</div>
+            <div class="d-flex justify-content-between align-items-center py-1 border-bottom" style="border-color: var(--border-subtle) !important;">
+              <span class="small text-muted">Latest Distress</span>
+              <span class="fw-bold tabular-nums" style="color: var(--text-primary);">
+                {% if latest_checkin and latest_checkin.distress_score is not none %}{{ "%.2f"|format(latest_checkin.distress_score) }}{% else %}--{% endif %}
+              </span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-1 border-bottom" style="border-color: var(--border-subtle) !important;">
+              <span class="small text-muted">Check-Ins</span>
+              <span class="fw-bold tabular-nums" style="color: var(--text-primary);">{{ total_checkins }}</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center pt-1">
+              <span class="small text-muted">Journal Entries</span>
+              <span class="fw-bold tabular-nums" style="color: var(--text-primary);">{{ total_journals }}</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Metric Stat Cards (Mira Life Card Surfaces) -->
+  <!-- KPI Stat Cards -->
   <div class="col-md-3 col-sm-6">
-    <div class="card p-4 card-hover h-100">
+    <div class="care-card p-4 card-hover h-100">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <span class="text-muted small fw-semibold text-uppercase tracking-wider">Current Distress</span>
-        <div class="p-2 rounded-circle" style="background: rgba(255, 188, 125, 0.15); color: var(--accent-warm);">
-          <i class="bi bi-activity fs-5"></i>
-        </div>
+        <span class="text-muted small fw-semibold text-uppercase" style="letter-spacing: 0.04em;">Current Distress</span>
+        <span class="p-2 rounded-3" style="background: var(--brand-warm-soft); color: var(--brand-warm);">
+          <i class="bi bi-activity"></i>
+        </span>
       </div>
       <div class="d-flex align-items-baseline gap-2 mb-2">
-        <span class="display-6 fw-bold text-white">
+        <span class="h2 fw-bold mb-0 tabular-nums" style="color: var(--text-primary);">
           {% if latest_checkin and latest_checkin.distress_score is not none %}
             {{ "%.2f"|format(latest_checkin.distress_score) }}
           {% else %}
@@ -71,25 +85,25 @@
   </div>
 
   <div class="col-md-3 col-sm-6">
-    <div class="card p-4 card-hover h-100">
+    <div class="care-card p-4 card-hover h-100">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <span class="text-muted small fw-semibold text-uppercase tracking-wider">Trend Trajectory</span>
-        <div class="p-2 rounded-circle" style="background: rgba(11, 132, 254, 0.15); color: var(--accent-blue);">
-          <i class="bi bi-graph-up-arrow fs-5"></i>
-        </div>
+        <span class="text-muted small fw-semibold text-uppercase" style="letter-spacing: 0.04em;">Trend Trajectory</span>
+        <span class="p-2 rounded-3" style="background: var(--status-info-bg); color: var(--status-info);">
+          <i class="bi bi-graph-up-arrow"></i>
+        </span>
       </div>
       <div class="d-flex align-items-center gap-2 mb-2">
         {% if trend_data.trend == 'improving' %}
-          <span class="fs-4">📉</span>
+          <i class="bi bi-arrow-down-right-circle-fill text-success fs-5"></i>
           <span class="fw-bold fs-5 text-success">Improving</span>
         {% elif trend_data.trend == 'worsening' %}
-          <span class="fs-4">📈</span>
+          <i class="bi bi-arrow-up-right-circle-fill text-danger fs-5"></i>
           <span class="fw-bold fs-5 text-danger">Worsening</span>
         {% elif trend_data.trend == 'insufficient_data' or trend_data.status == 'insufficient_data' or total_checkins < 3 %}
-          <span class="fs-4">ℹ️</span>
-          <span class="fw-bold fs-5 text-secondary">Insufficient Data</span>
+          <i class="bi bi-info-circle-fill text-muted fs-5"></i>
+          <span class="fw-bold fs-5 text-muted">Insufficient Data</span>
         {% else %}
-          <span class="fs-4">➡️</span>
+          <i class="bi bi-dash-circle-fill text-warning fs-5"></i>
           <span class="fw-bold fs-5 text-warning">Stable</span>
         {% endif %}
       </div>
@@ -100,49 +114,43 @@
   </div>
 
   <div class="col-md-3 col-sm-6">
-    <div class="card p-4 card-hover h-100">
+    <div class="care-card p-4 card-hover h-100">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <span class="text-muted small fw-semibold text-uppercase tracking-wider">Total Check-Ins</span>
-        <div class="p-2 rounded-circle" style="background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald);">
-          <i class="bi bi-calendar-check fs-5"></i>
-        </div>
+        <span class="text-muted small fw-semibold text-uppercase" style="letter-spacing: 0.04em;">Total Check-Ins</span>
+        <span class="p-2 rounded-3" style="background: var(--status-success-bg); color: var(--status-success);">
+          <i class="bi bi-calendar-check"></i>
+        </span>
       </div>
-      <div class="display-6 fw-bold text-white mb-2">
-        {{ total_checkins }}
-      </div>
+      <div class="h2 fw-bold mb-2 tabular-nums" style="color: var(--text-primary);">{{ total_checkins }}</div>
       <p class="text-muted small mb-0">Logged daily self-reflections</p>
     </div>
   </div>
 
   <div class="col-md-3 col-sm-6">
-    <div class="card p-4 card-hover h-100">
+    <div class="care-card p-4 card-hover h-100">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <span class="text-muted small fw-semibold text-uppercase tracking-wider">Journal Reflections</span>
-        <div class="p-2 rounded-circle" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b;">
-          <i class="bi bi-book fs-5"></i>
-        </div>
+        <span class="text-muted small fw-semibold text-uppercase" style="letter-spacing: 0.04em;">Journal Entries</span>
+        <span class="p-2 rounded-3" style="background: var(--brand-primary-soft); color: var(--brand-primary);">
+          <i class="bi bi-journal-text"></i>
+        </span>
       </div>
-      <div class="display-6 fw-bold text-white mb-2">
-        {{ total_journals }}
-      </div>
-      <p class="text-muted small mb-0">Saved expressive entries</p>
+      <div class="h2 fw-bold mb-2 tabular-nums" style="color: var(--text-primary);">{{ total_journals }}</div>
+      <p class="text-muted small mb-0">Saved expressive reflections</p>
     </div>
   </div>
 
   <!-- Safety Alerts Banner (If triggered) -->
   {% if alerts and alerts|length > 0 %}
   <div class="col-12">
-    <div class="card bg-danger bg-opacity-15 border border-danger p-4 shadow-sm" style="border-radius: var(--radius-lg);">
-      <div class="d-flex align-items-center gap-3">
-        <img src="{{ url_for('static', filename='img/support-icon.svg') }}" alt="Crisis Support" width="48" height="48">
+    <div class="care-crisis-strip p-4">
+      <div class="d-flex align-items-start gap-3">
+        <i class="bi bi-exclamation-triangle-fill text-danger fs-4 mt-1"></i>
         <div>
-          <div class="d-flex align-items-center gap-2 text-danger fw-bold fs-6 mb-1">
-            <i class="bi bi-exclamation-triangle-fill"></i> Safety Support Triage Notice
-          </div>
-          <ul class="mb-0 small ps-3 text-light">
+          <div class="text-danger fw-bold mb-1">Safety Support Triage Notice</div>
+          <ul class="mb-0 small ps-3">
             {% for a in alerts[:2] %}
               <li class="mb-1">
-                <strong>{{ a.created_at.strftime('%b %d, %H:%M') if a.created_at else '' }}:</strong> 
+                <strong>{{ a.created_at.strftime('%b %d, %H:%M') if a.created_at else '' }}:</strong>
                 {{ a.message }} — <em>{{ a.action_taken }}</em>
               </li>
             {% endfor %}
@@ -155,13 +163,13 @@
 
   <!-- Chart 1: Multi-Metric Trend -->
   <div class="col-lg-8">
-    <div class="card p-4 h-100">
-      <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="care-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-start mb-3 gap-2">
         <div>
-          <h5 class="fw-bold mb-1 text-white">Daily Mental Health Indicators</h5>
-          <span class="text-muted small">Tracking Mood, Anxiety, Stress, Sleep Quality, and Social Isolation (Scale 1–10)</span>
+          <h2 class="h5 fw-bold mb-1">Daily Wellbeing Indicators</h2>
+          <span class="text-muted small">Mood, Anxiety, Stress, Sleep Quality, and Social Isolation (1–10)</span>
         </div>
-        <span class="pill-badge pill-badge-blue small d-none d-sm-inline-flex">Real-Time Telemetry</span>
+        <span class="pill-badge pill-badge-blue d-none d-sm-inline-flex">Longitudinal</span>
       </div>
       <div style="position: relative; height: 320px;">
         <canvas id="metricsChart"></canvas>
@@ -171,12 +179,10 @@
 
   <!-- Chart 2: Distress Score Timeline -->
   <div class="col-lg-4">
-    <div class="card p-4 h-100">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <div>
-          <h5 class="fw-bold mb-1 text-white">Composite Distress Index</h5>
-          <span class="text-muted small">Normalized metric (0.00 – 1.00)</span>
-        </div>
+    <div class="care-card p-4 h-100">
+      <div class="mb-3">
+        <h2 class="h5 fw-bold mb-1">Composite Distress Index</h2>
+        <span class="text-muted small">Normalized score (0.00 – 1.00)</span>
       </div>
       <div style="position: relative; height: 320px;">
         <canvas id="distressChart"></canvas>
@@ -184,76 +190,76 @@
     </div>
   </div>
 
-  <!-- Four Dimensions of Life Potential (Mira Life Inspired Section) -->
-  <div class="col-12 mt-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-end mb-2">
+  <!-- Dimensions of Wellbeing -->
+  <div class="col-12 mt-2">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2">
       <div>
-        <div class="pill-badge pill-badge-warm mb-2">Dimensions of Wellbeing</div>
-        <h3 class="fw-bold text-white mb-1">Explore Your Capacities</h3>
-        <p class="text-muted small mb-0">Evidence-based somatic and cognitive practices to restore calm, build resilience, and clarify focus.</p>
+        <div class="pill-badge mb-2">Guided Practices</div>
+        <h2 class="h4 fw-bold mb-1">Explore Your Capacities</h2>
+        <p class="text-muted small mb-0">Evidence-informed practices to restore calm, stabilize sleep, and support reflection.</p>
       </div>
     </div>
   </div>
 
   <div class="col-md-3 col-sm-6">
-    <div class="card h-100 card-hover overflow-hidden">
+    <div class="care-card h-100 card-hover overflow-hidden d-flex flex-column">
       <div class="img-container-overflow">
         <img src="{{ url_for('static', filename='img/meditation-peace.jpg') }}" alt="Mindful Breathing" class="card-img-top-cover">
       </div>
-      <div class="p-4">
-        <span class="pill-badge pill-badge-warm small mb-2">Resilience</span>
-        <h5 class="fw-bold text-white mb-2">4-7-8 Breathing</h5>
-        <p class="text-muted small mb-3" style="line-height: 1.55;">Direct parasympathetic nervous system activation to lower acute cortisol.</p>
-        <a href="{{ url_for('chat.chat_page') }}" class="btn-mira-outline text-decoration-none d-block text-center small py-2">
-          <i class="bi bi-play-fill me-1"></i> Practice with AI
+      <div class="p-4 d-flex flex-column flex-grow-1">
+        <span class="pill-badge pill-badge-warm mb-2 align-self-start">Resilience</span>
+        <h3 class="h6 fw-bold mb-2">4-7-8 Breathing</h3>
+        <p class="text-muted small mb-3 flex-grow-1">Parasympathetic nervous system pacing to help ease acute tension.</p>
+        <a href="{{ url_for('chat.chat_page') }}" class="care-btn-secondary w-100 btn-sm">
+          <i class="bi bi-play-fill"></i> Practice with AI
         </a>
       </div>
     </div>
   </div>
 
   <div class="col-md-3 col-sm-6">
-    <div class="card h-100 card-hover overflow-hidden">
+    <div class="care-card h-100 card-hover overflow-hidden d-flex flex-column">
       <div class="img-container-overflow">
         <img src="{{ url_for('static', filename='img/sleep-night.jpg') }}" alt="Sleep Architecture" class="card-img-top-cover">
       </div>
-      <div class="p-4">
-        <span class="pill-badge pill-badge-blue small mb-2">Recovery</span>
-        <h5 class="fw-bold text-white mb-2">Circadian Reset</h5>
-        <p class="text-muted small mb-3" style="line-height: 1.55;">Stabilize sleep architecture, reduce blue light exposure, and restore night rest.</p>
-        <a href="{{ url_for('chat.chat_page') }}" class="btn-mira-outline text-decoration-none d-block text-center small py-2">
-          <i class="bi bi-moon-stars me-1"></i> Sleep Checklist
+      <div class="p-4 d-flex flex-column flex-grow-1">
+        <span class="pill-badge pill-badge-blue mb-2 align-self-start">Recovery</span>
+        <h3 class="h6 fw-bold mb-2">Circadian Reset</h3>
+        <p class="text-muted small mb-3 flex-grow-1">Stabilize sleep consistency, reduce evening light, and support restorative rest.</p>
+        <a href="{{ url_for('chat.chat_page') }}" class="care-btn-secondary w-100 btn-sm">
+          <i class="bi bi-moon-stars"></i> Sleep Checklist
         </a>
       </div>
     </div>
   </div>
 
   <div class="col-md-3 col-sm-6">
-    <div class="card h-100 card-hover overflow-hidden">
+    <div class="care-card h-100 card-hover overflow-hidden d-flex flex-column">
       <div class="img-container-overflow">
         <img src="{{ url_for('static', filename='img/stress-relief-walk.jpg') }}" alt="Sensory Grounding" class="card-img-top-cover">
       </div>
-      <div class="p-4">
-        <span class="pill-badge pill-badge-emerald small mb-2">Regulation</span>
-        <h5 class="fw-bold text-white mb-2">5-4-3-2-1 Grounding</h5>
-        <p class="text-muted small mb-3" style="line-height: 1.55;">Re-anchor attention into physical sensory reality to break recursive anxiety loops.</p>
-        <a href="{{ url_for('chat.chat_page') }}" class="btn-mira-outline text-decoration-none d-block text-center small py-2">
-          <i class="bi bi-eye me-1"></i> Grounding Steps
+      <div class="p-4 d-flex flex-column flex-grow-1">
+        <span class="pill-badge pill-badge-emerald mb-2 align-self-start">Regulation</span>
+        <h3 class="h6 fw-bold mb-2">5-4-3-2-1 Grounding</h3>
+        <p class="text-muted small mb-3 flex-grow-1">Re-anchor attention into physical sensory cues to interrupt racing thoughts.</p>
+        <a href="{{ url_for('chat.chat_page') }}" class="care-btn-secondary w-100 btn-sm">
+          <i class="bi bi-eye"></i> Grounding Steps
         </a>
       </div>
     </div>
   </div>
 
   <div class="col-md-3 col-sm-6">
-    <div class="card h-100 card-hover overflow-hidden">
+    <div class="care-card h-100 card-hover overflow-hidden d-flex flex-column">
       <div class="img-container-overflow">
         <img src="{{ url_for('static', filename='img/journal-desk.jpg') }}" alt="Expressive Journaling" class="card-img-top-cover">
       </div>
-      <div class="p-4">
-        <span class="pill-badge pill-badge-warm small mb-2">Drive</span>
-        <h5 class="fw-bold text-white mb-2">Expressive Journal</h5>
-        <p class="text-muted small mb-3" style="line-height: 1.55;">Externalize chaotic thoughts, process tension, and monitor sentiment trends.</p>
-        <a href="{{ url_for('journal.journal_page') }}" class="btn-mira-outline text-decoration-none d-block text-center small py-2">
-          <i class="bi bi-pencil me-1"></i> Open Journal
+      <div class="p-4 d-flex flex-column flex-grow-1">
+        <span class="pill-badge pill-badge-warm mb-2 align-self-start">Reflection</span>
+        <h3 class="h6 fw-bold mb-2">Expressive Journal</h3>
+        <p class="text-muted small mb-3 flex-grow-1">Externalize thoughts, process daily tension, and observe sentiment patterns.</p>
+        <a href="{{ url_for('journal.journal_page') }}" class="care-btn-secondary w-100 btn-sm">
+          <i class="bi bi-pencil"></i> Open Journal
         </a>
       </div>
     </div>
@@ -261,55 +267,55 @@
 
   <!-- Monitoring Agent Statistical Insights -->
   <div class="col-lg-6">
-    <div class="card p-4 h-100">
+    <div class="care-card p-4 h-100">
       <div class="d-flex align-items-center gap-3 mb-3">
-        <div class="p-3 rounded-circle" style="background: rgba(11, 132, 254, 0.15); color: var(--accent-blue);">
-          <i class="bi bi-cpu fs-4"></i>
-        </div>
+        <span class="p-3 rounded-3" style="background: var(--status-info-bg); color: var(--status-info);">
+          <i class="bi bi-cpu fs-5"></i>
+        </span>
         <div>
-          <h5 class="fw-bold mb-0 text-white">Agent 4: Longitudinal Monitoring</h5>
-          <span class="text-muted small">Rolling averages and trajectory evaluation</span>
+          <h3 class="h5 fw-bold mb-0">Longitudinal Monitoring</h3>
+          <span class="text-muted small">7-day rolling averages and trajectory evaluation</span>
         </div>
       </div>
-      <p class="text-secondary" style="line-height: 1.65;">{{ trend_data.summary }}</p>
+      <p class="text-muted" style="line-height: 1.6;">{{ trend_data.summary }}</p>
 
       {% if trend_data.rolling_averages %}
-      <h6 class="text-muted small fw-bold text-uppercase mt-4 mb-2 tracking-wider">7-Day Rolling Averages</h6>
-      <div class="row g-2 text-center">
+      <div class="small fw-bold text-uppercase text-muted mt-4 mb-2" style="letter-spacing: 0.05em;">7-Day Rolling Averages</div>
+      <div class="row g-2 text-center tabular-nums">
         <div class="col-4">
-          <div class="p-3 rounded-4" style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border);">
+          <div class="care-surface-subtle p-3">
             <span class="text-muted small d-block mb-1">Mood</span>
             <span class="fw-bold text-success fs-5">{{ trend_data.rolling_averages.mood }}/10</span>
           </div>
         </div>
         <div class="col-4">
-          <div class="p-3 rounded-4" style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border);">
+          <div class="care-surface-subtle p-3">
             <span class="text-muted small d-block mb-1">Anxiety</span>
             <span class="fw-bold text-warning fs-5">{{ trend_data.rolling_averages.anxiety }}/10</span>
           </div>
         </div>
         <div class="col-4">
-          <div class="p-3 rounded-4" style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border);">
+          <div class="care-surface-subtle p-3">
             <span class="text-muted small d-block mb-1">Stress</span>
             <span class="fw-bold text-danger fs-5">{{ trend_data.rolling_averages.stress }}/10</span>
           </div>
         </div>
         <div class="col-4">
-          <div class="p-3 rounded-4" style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border);">
+          <div class="care-surface-subtle p-3">
             <span class="text-muted small d-block mb-1">Sleep</span>
             <span class="fw-bold text-info fs-5">{{ trend_data.rolling_averages.sleep }}/10</span>
           </div>
         </div>
         <div class="col-4">
-          <div class="p-3 rounded-4" style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border);">
+          <div class="care-surface-subtle p-3">
             <span class="text-muted small d-block mb-1">Isolation</span>
-            <span class="fw-bold text-light fs-5">{{ trend_data.rolling_averages.isolation }}/10</span>
+            <span class="fw-bold fs-5" style="color: var(--text-primary);">{{ trend_data.rolling_averages.isolation }}/10</span>
           </div>
         </div>
         <div class="col-4">
-          <div class="p-3 rounded-4" style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--card-border);">
+          <div class="care-surface-subtle p-3">
             <span class="text-muted small d-block mb-1">Distress</span>
-            <span class="fw-bold fs-5" style="color: var(--accent-warm);">{{ trend_data.rolling_averages.distress_score_7d }}</span>
+            <span class="fw-bold fs-5" style="color: var(--brand-warm);">{{ trend_data.rolling_averages.distress_score_7d }}</span>
           </div>
         </div>
       </div>
@@ -319,27 +325,26 @@
 
   <!-- RAG Knowledge Base Resources -->
   <div class="col-lg-6">
-    <div class="card p-4 h-100">
+    <div class="care-card p-4 h-100">
       <div class="d-flex align-items-center justify-content-between mb-3">
         <div class="d-flex align-items-center gap-3">
-          <div class="p-3 rounded-circle" style="background: rgba(255, 188, 125, 0.15); color: var(--accent-warm);">
-            <i class="bi bi-book-half fs-4"></i>
-          </div>
+          <span class="p-3 rounded-3" style="background: var(--brand-warm-soft); color: var(--brand-warm);">
+            <i class="bi bi-book-half fs-5"></i>
+          </span>
           <div>
-            <h5 class="fw-bold mb-0 text-white">RAG Educational Guidance</h5>
-            <span class="text-muted small">Evidence-grounded clinical knowledge</span>
+            <h3 class="h5 fw-bold mb-0">Educational Guidance (RAG)</h3>
+            <span class="text-muted small">Grounded psychoeducational references</span>
           </div>
         </div>
-        <img src="{{ url_for('static', filename='img/support-icon.svg') }}" alt="Support" width="36" height="36" class="opacity-75">
       </div>
       <div class="d-flex flex-column gap-3">
         {% for res in resources %}
-        <div class="p-3 rounded-4 card-hover" style="background: rgba(255, 255, 255, 0.025); border: 1px solid var(--card-border);">
-          <div class="d-flex justify-content-between align-items-center mb-1">
-            <span class="pill-badge pill-badge-blue py-1 px-3 small">{{ res.topic }}</span>
+        <div class="care-surface-subtle p-3">
+          <div class="d-flex justify-content-between align-items-center mb-1 gap-2 flex-wrap">
+            <span class="pill-badge pill-badge-blue">{{ res.topic }}</span>
             <span class="text-muted small"><i class="bi bi-file-earmark-text me-1"></i>{{ res.source }}</span>
           </div>
-          <p class="small text-secondary mb-0 mt-2" style="line-height: 1.6;">{{ res.text[:220] }}...</p>
+          <p class="small text-muted mb-0 mt-2" style="line-height: 1.55;">{{ res.text[:220] }}...</p>
         </div>
         {% endfor %}
       </div>
@@ -350,40 +355,43 @@
 
 {% block scripts %}
 <script>
-document.addEventListener("DOMContentLoaded", function() {
+document.addEventListener("DOMContentLoaded", function () {
   fetch("{{ url_for('dashboard.dashboard_data') }}")
     .then(r => r.json())
     .then(data => {
       const labels = data.labels && data.labels.length > 0 ? data.labels : ["Day 1"];
+      const theme = window.CareAITheme ? window.CareAITheme.getChartColors() : {
+        grid: "rgba(15, 23, 42, 0.06)",
+        tick: "#64748b",
+        legend: "#334155"
+      };
 
-      // 1. Metrics Chart (Mira Life Palette)
       const ctx1 = document.getElementById("metricsChart").getContext("2d");
       new Chart(ctx1, {
         type: "line",
         data: {
           labels: labels,
           datasets: [
-            { label: "Mood (Higher=Better)", data: data.mood, borderColor: "#10b981", backgroundColor: "rgba(16, 185, 129, 0.12)", tension: 0.35, pointRadius: 4, fill: false },
-            { label: "Anxiety", data: data.anxiety, borderColor: "#ffbc7d", backgroundColor: "rgba(255, 188, 125, 0.12)", tension: 0.35, pointRadius: 4, fill: false },
-            { label: "Stress", data: data.stress, borderColor: "#f43f5e", backgroundColor: "rgba(244, 63, 94, 0.12)", tension: 0.35, pointRadius: 4, fill: false },
-            { label: "Sleep Quality", data: data.sleep_quality, borderColor: "#0b84fe", backgroundColor: "rgba(11, 132, 254, 0.12)", tension: 0.35, pointRadius: 4, fill: false },
-            { label: "Social Isolation", data: data.isolation_score, borderColor: "#a855f7", backgroundColor: "rgba(168, 85, 247, 0.12)", tension: 0.35, pointRadius: 4, fill: false }
+            { label: "Mood (Higher=Better)", data: data.mood, borderColor: "#059669", backgroundColor: "rgba(5, 150, 105, 0.12)", tension: 0.35, pointRadius: 4, fill: false },
+            { label: "Anxiety", data: data.anxiety, borderColor: "#d97706", backgroundColor: "rgba(217, 119, 6, 0.12)", tension: 0.35, pointRadius: 4, fill: false },
+            { label: "Stress", data: data.stress, borderColor: "#dc2626", backgroundColor: "rgba(220, 38, 38, 0.12)", tension: 0.35, pointRadius: 4, fill: false },
+            { label: "Sleep Quality", data: data.sleep_quality, borderColor: "#2563eb", backgroundColor: "rgba(37, 99, 235, 0.12)", tension: 0.35, pointRadius: 4, fill: false },
+            { label: "Social Isolation", data: data.isolation_score, borderColor: "#0891b2", backgroundColor: "rgba(8, 145, 178, 0.12)", tension: 0.35, pointRadius: 4, fill: false }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           scales: {
-            y: { min: 1, max: 10, grid: { color: "rgba(255,255,255,0.05)" }, ticks: { color: "#969ea6" } },
-            x: { grid: { color: "rgba(255,255,255,0.05)" }, ticks: { color: "#969ea6" } }
+            y: { min: 1, max: 10, grid: { color: theme.grid }, ticks: { color: theme.tick } },
+            x: { grid: { color: theme.grid }, ticks: { color: theme.tick } }
           },
           plugins: {
-            legend: { position: "top", labels: { color: "#cbd5e1", boxWidth: 12, usePointStyle: true } }
+            legend: { position: "top", labels: { color: theme.legend, boxWidth: 12, usePointStyle: true } }
           }
         }
       });
 
-      // 2. Distress Score Chart
       const ctx2 = document.getElementById("distressChart").getContext("2d");
       new Chart(ctx2, {
         type: "line",
@@ -392,8 +400,8 @@ document.addEventListener("DOMContentLoaded", function() {
           datasets: [{
             label: "Distress Score",
             data: data.distress_score,
-            borderColor: "#ffbc7d",
-            backgroundColor: "rgba(255, 188, 125, 0.22)",
+            borderColor: "#d97706",
+            backgroundColor: "rgba(217, 119, 6, 0.18)",
             tension: 0.35,
             pointRadius: 4,
             fill: true
@@ -403,8 +411,8 @@ document.addEventListener("DOMContentLoaded", function() {
           responsive: true,
           maintainAspectRatio: false,
           scales: {
-            y: { min: 0, max: 1.0, grid: { color: "rgba(255,255,255,0.05)" }, ticks: { color: "#969ea6" } },
-            x: { grid: { color: "rgba(255,255,255,0.05)" }, ticks: { color: "#969ea6" } }
+            y: { min: 0, max: 1.0, grid: { color: theme.grid }, ticks: { color: theme.tick } },
+            x: { grid: { color: theme.grid }, ticks: { color: theme.tick } }
           },
           plugins: {
             legend: { display: false }
