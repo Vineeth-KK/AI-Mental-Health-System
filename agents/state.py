@@ -56,6 +56,8 @@ class AgentState(TypedDict, total=False):
     input_modality: Optional[str]
 
     # Verification, Guardrails, Telemetry & Final Output
+    domain_category: Optional[str]
+    domain_topic: Optional[str]
     guardrail_flags: List[str]
     validation_results: Dict[str, Any]
     execution_trace: List[Dict[str, Any]]

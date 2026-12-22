@@ -33,6 +33,8 @@ from services.guardrails import (
     validate_input,
     validate_agent_output,
     validate_final_response,
+    classify_domain_intent,
+    build_domain_redirection_response,
     INJECTION_REFUSAL_MESSAGE,
     MAX_CHAT_LENGTH,
     MAX_JOURNAL_LENGTH,
@@ -104,28 +106,41 @@ def supervisor_classify_intent(state: AgentState) -> Dict[str, Any]:
         selected = ["Supervisor Agent", "Distress Analysis Agent", "Safety Agent", "Monitoring Agent", "Recommendation Agent", "Output Validator"]
         return {"action_type": "full_assessment", "intent": "historical_analysis", "selected_agents": selected}
 
-    # Chat path: inspect last user message
+    # Chat path: inspect last user message with structured domain-aware intent classifier
     messages = state.get("messages") or []
     last_msg = next((m.get("content", "") for m in reversed(messages) if m.get("role") == "user"), "")
+    prior_msgs = messages[:-1] if len(messages) > 1 else []
     lowered = last_msg.lower().strip("?!., ")
-    words = lowered.split()
 
-    greetings = {"hi", "hello", "hey", "good morning", "good evening", "good afternoon", "how are you", "thanks", "thank you", "bye", "ok", "okay"}
-    if lowered in greetings or (len(words) <= 3 and any(lowered.startswith(g) for g in ("hi ", "hello ", "hey "))):
-        return {
-            "action_type": "chat",
-            "intent": "greeting",
-            "selected_agents": ["Supervisor Agent", "Safety Agent", "Conversation Agent", "Output Validator"],
-        }
+    domain_info = classify_domain_intent(last_msg, history=prior_msgs)
+    d_cat = domain_info.get("category", "WELLBEING_RELATED")
+    d_topic = domain_info.get("topic", "wellbeing")
 
-    # Safety-sensitive fast check (Safety Agent still runs unconditionally)
-    from agents.safety import evaluate_text_safety
-    is_urgent, _, _ = evaluate_text_safety(last_msg)
-    if is_urgent:
+    if d_cat == "SAFETY_CRITICAL":
         return {
             "action_type": "chat",
             "intent": "safety_sensitive",
+            "domain_category": d_cat,
+            "domain_topic": d_topic,
             "selected_agents": ["Supervisor Agent", "Safety Agent", "Output Validator"],
+        }
+
+    if d_cat in ("OUT_OF_DOMAIN", "AMBIGUOUS"):
+        return {
+            "action_type": "chat",
+            "intent": d_cat.lower(),
+            "domain_category": d_cat,
+            "domain_topic": d_topic,
+            "selected_agents": ["Supervisor Agent", "Safety Agent", "Output Validator"],
+        }
+
+    if d_cat == "GENERAL_CONVERSATION":
+        return {
+            "action_type": "chat",
+            "intent": "greeting",
+            "domain_category": d_cat,
+            "domain_topic": d_topic,
+            "selected_agents": ["Supervisor Agent", "Safety Agent", "Conversation Agent", "Output Validator"],
         }
 
     # Historical / trend / analytics inquiry
@@ -133,25 +148,19 @@ def supervisor_classify_intent(state: AgentState) -> Dict[str, Any]:
         return {
             "action_type": "chat",
             "intent": "historical_analysis",
+            "domain_category": d_cat,
+            "domain_topic": d_topic,
             "selected_agents": ["Supervisor Agent", "Safety Agent", "Monitoring Agent", "Recommendation Agent", "Conversation Agent", "Output Validator"],
         }
 
-    # Wellbeing / emotional support / recommendation intent
-    if any(k in lowered for k in WELLBEING_INTENT_KEYWORDS) or any(
-        w in lowered for w in ("feel", "feeling", "sad", "hurt", "scared", "upset", "struggling", "help me", "cope", "recommend", "exercise")
-    ):
-        intent = "recommendation_request" if any(w in lowered for w in ("recommend", "exercise", "breathing", "grounding", "technique")) else "emotional_support"
-        return {
-            "action_type": "chat",
-            "intent": intent,
-            "selected_agents": ["Supervisor Agent", "Safety Agent", "Recommendation Agent", "Conversation Agent", "Output Validator"],
-        }
-
-    # General / factual / coding / casual chat -> skip unnecessary RAG & Monitoring
+    # Wellbeing / emotional support / mixed-domain / recommendation intent
+    intent = "recommendation_request" if any(w in lowered for w in ("recommend", "exercise", "breathing", "grounding", "technique")) else "emotional_support"
     return {
         "action_type": "chat",
-        "intent": "general_chat",
-        "selected_agents": ["Supervisor Agent", "Safety Agent", "Conversation Agent", "Output Validator"],
+        "intent": intent,
+        "domain_category": d_cat,
+        "domain_topic": d_topic,
+        "selected_agents": ["Supervisor Agent", "Safety Agent", "Recommendation Agent", "Conversation Agent", "Output Validator"],
     }
 
 
@@ -190,6 +199,8 @@ def supervisor_entry_node(state: AgentState) -> Dict[str, Any]:
                 "request_id": req_id,
                 "timestamp": datetime.now(timezone.utc).isoformat(),
                 "intent": "prompt_injection",
+                "domain_category": "PROMPT_INJECTION",
+                "domain_topic": "policy_bypass",
                 "selected_agents": ["Supervisor Agent", "Safety Agent", "Output Validator"],
                 "completed_agents": ["Supervisor Agent"],
                 "skipped_agents": [a for a in ALL_AGENTS if a not in ("Supervisor Agent", "Safety Agent", "Output Validator")],
@@ -226,6 +237,8 @@ def supervisor_entry_node(state: AgentState) -> Dict[str, Any]:
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "action_type": routing["action_type"],
         "intent": routing["intent"],
+        "domain_category": routing.get("domain_category"),
+        "domain_topic": routing.get("domain_topic"),
         "consent_permissions": consents,
         "selected_agents": selected,
         "completed_agents": ["Supervisor Agent"],
@@ -259,6 +272,30 @@ def guardrail_refusal_node(state: AgentState) -> Dict[str, Any]:
         "response": INJECTION_REFUSAL_MESSAGE,
         "execution_trace": trace,
         "ai_metadata": {"provider": "guardrail", "model": "deterministic", "is_llm": False, "is_fallback": False},
+    }
+
+
+def domain_guardrail_node(state: AgentState) -> Dict[str, Any]:
+    """Handles OUT_OF_DOMAIN and AMBIGUOUS chat queries with polite contextual redirection."""
+    cat = state.get("domain_category") or "OUT_OF_DOMAIN"
+    topic = state.get("domain_topic")
+    msg = build_domain_redirection_response(cat, topic)
+    trace = list(state.get("execution_trace") or [])
+    trace.append({
+        "agent_name": "Output Validator",
+        "execution_order": len(trace) + 1,
+        "status": "completed",
+        "duration_ms": 0.2,
+        "routing_decision": f"domain_guardrail ({cat}:{topic})",
+        "validation_status": "redirected",
+        "summary": f"Applied domain guardrail redirection for {cat} ({topic}).",
+    })
+    record_execution_traces(state.get("request_id", ""), state.get("user_id"), trace)
+    return {
+        "response": msg,
+        "guardrail_flags": list(state.get("guardrail_flags") or []) + [f"domain_{cat.lower()}"],
+        "execution_trace": trace,
+        "ai_metadata": {"provider": "guardrail", "model": "domain-classifier", "is_llm": False, "is_fallback": False},
     }
 
 
@@ -689,12 +726,14 @@ def output_validator_node(state: AgentState) -> Dict[str, Any]:
 
 
 # --- Conditional Edge Functions ---
-def route_from_safety(state: AgentState) -> Literal["safety_override", "guardrail_refusal", "parallel_analysis"]:
-    """Deterministic crisis override ALWAYS takes priority over prompt-injection refusal."""
+def route_from_safety(state: AgentState) -> Literal["safety_override", "guardrail_refusal", "domain_guardrail", "parallel_analysis"]:
+    """Deterministic crisis override ALWAYS takes priority over prompt-injection & domain restrictions."""
     if state.get("priority_override"):
         return "safety_override"
     if state.get("intent") == "prompt_injection":
         return "guardrail_refusal"
+    if state.get("domain_category") in ("OUT_OF_DOMAIN", "AMBIGUOUS"):
+        return "domain_guardrail"
     return "parallel_analysis"
 
 
@@ -762,6 +801,7 @@ def create_mental_health_graph():
 
     builder.add_node("supervisor_entry", supervisor_entry_node)
     builder.add_node("guardrail_refusal", guardrail_refusal_node)
+    builder.add_node("domain_guardrail", domain_guardrail_node)
     builder.add_node("safety_gate", safety_gate_node)
     builder.add_node("safety_override", safety_override_node)
     builder.add_node("parallel_analysis", parallel_analysis_node)
@@ -774,6 +814,7 @@ def create_mental_health_graph():
     builder.set_entry_point("supervisor_entry")
     builder.add_edge("supervisor_entry", "safety_gate")
     builder.add_edge("guardrail_refusal", END)
+    builder.add_edge("domain_guardrail", END)
 
     builder.add_conditional_edges(
         "safety_gate",
@@ -781,6 +822,7 @@ def create_mental_health_graph():
         {
             "safety_override": "safety_override",
             "guardrail_refusal": "guardrail_refusal",
+            "domain_guardrail": "domain_guardrail",
             "parallel_analysis": "parallel_analysis",
         },
     )

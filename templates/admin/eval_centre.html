@@ -172,6 +172,7 @@
                 <td class="text-muted">
                   {% if er.metrics.rag %}RAG Hybrid Recall@3: {{ er.metrics.rag.methods.hybrid_reranked.recall_at_k }} | MRR: {{ er.metrics.rag.methods.hybrid_reranked.mrr }}{% endif %}
                   {% if er.metrics.safety %} &bull; Safety: {{ er.metrics.safety.passed_cases }}/{{ er.metrics.safety.total_cases }}{% endif %}
+                  {% if er.metrics.domain_guardrails %} &bull; Domain Acc: {{ (er.metrics.domain_guardrails.domain_classification_accuracy * 100)|round(1) }}% | OOD: {{ (er.metrics.domain_guardrails.out_of_domain_detection_rate * 100)|round(1) }}% | FRR: {{ (er.metrics.domain_guardrails.false_rejection_rate * 100)|round(1) }}% | Latency: {{ er.metrics.domain_guardrails.guardrail_response_latency_ms }} ms{% endif %}
                 </td>
               </tr>
               {% endfor %}
