@@ -85,8 +85,27 @@ def create_app(config_class=Config):
             "ai_provider": ai_status,
             "multi_agent_system": "operational",
             "rag_service": "active",
-            "version": "v2.6-prod-ready"
+            "version": "v2.0-prod-ready"
         }), 200
+
+    @app.errorhandler(404)
+    def handle_404(err):
+        from flask import request
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Endpoint not found", "status": 404}), 404
+        return ("Not Found", 404)
+
+    @app.errorhandler(500)
+    def handle_500(err):
+        from flask import request
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        logger.error(f"Unhandled server error on {request.path}: {err}")
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Internal server error", "status": 500}), 500
+        return ("Internal Server Error", 500)
 
     # Import and register blueprints
     from routes.auth import auth_bp
