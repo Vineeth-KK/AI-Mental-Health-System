@@ -56,7 +56,10 @@ def generate_llm_response(
     user_name: Optional[str] = None,
     ollama_model: Optional[str] = None,
     ollama_host: Optional[str] = None,
-    return_metadata: bool = False
+    return_metadata: bool = False,
+    request_id: Optional[str] = None,
+    user_id: Optional[int] = None,
+    task_type: str = "chat",
 ):
     """Generates an empathetic, context-aware response via local Ollama LLM, with versatile multi-turn fallback."""
     # Resolve model and host dynamically from Flask app config or environment
@@ -103,7 +106,10 @@ def generate_llm_response(
         json_mode=False,
         temperature=0.72,
         override_model=ollama_model if (ollama_model and ollama_model != "llama3.2") else None,
-        override_base_url=ollama_host if (ollama_host and ollama_host != "http://127.0.0.1:11434") else None
+        override_base_url=ollama_host if (ollama_host and ollama_host != "http://127.0.0.1:11434") else None,
+        task_type=task_type,
+        request_id=request_id,
+        user_id=user_id,
     )
 
     meta = {
@@ -113,6 +119,10 @@ def generate_llm_response(
         "is_fallback": ai_resp.is_fallback,
         "fallback_reason": ai_resp.fallback_reason if ai_resp.is_fallback else None,
         "latency_ms": ai_resp.latency_ms,
+        "retry_count": ai_resp.retry_count,
+        "token_usage": ai_resp.token_usage,
+        "circuit_breaker_triggered": ai_resp.circuit_breaker_triggered,
+        "task_type": ai_resp.task_type,
         "is_error": False
     }
 
@@ -1006,6 +1016,9 @@ def conversation_agent_node(state: AgentState) -> Dict[str, Any]:
         messages=messages,
         rag_context=rag_context,
         user_name=user_name,
-        return_metadata=True
+        return_metadata=True,
+        request_id=state.get("request_id"),
+        user_id=state.get("user_id"),
+        task_type="chat",
     )
     return {"response": response, "ai_metadata": meta}

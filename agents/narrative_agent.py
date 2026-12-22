@@ -174,10 +174,13 @@ def synthesize_crisis_narrative(
     if not user_id:
         return {"status": "error", "message": "Valid user_id required."}
 
-    # 1. Fetch multi-source records isolated by user_id
-    journals = fetch_user_journal_history(user_id, days_limit=time_window_days, entry_limit=10)
+    # 1. Fetch multi-source records isolated by user_id, respecting Phase 1 optional consents
+    from services.privacy import has_consent
+    allow_journals = has_consent(user_id, "journal_analysis") or has_consent(user_id, "counselor_access")
+    allow_chats = has_consent(user_id, "chat_analysis") or has_consent(user_id, "counselor_access")
+    journals = fetch_user_journal_history(user_id, days_limit=time_window_days, entry_limit=10) if allow_journals else []
     checkins = fetch_user_checkin_history(user_id, limit=20)
-    conv_signals = fetch_user_conversational_history(user_id, limit=15)
+    conv_signals = fetch_user_conversational_history(user_id, limit=15) if allow_chats else []
     trend_data = analyze_trends(checkins, conv_signals)
 
     total_records = len(journals) + len(conv_signals)

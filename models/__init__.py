@@ -13,6 +13,7 @@ from models.privacy import (
     RetentionPolicy,
     CounselorAccessScope,
 )
+from models.trace import AgentTrace, LlmMetric
 
 __all__ = [
     "User",
@@ -27,4 +28,6 @@ __all__ = [
     "AuditLog",
     "RetentionPolicy",
     "CounselorAccessScope",
+    "AgentTrace",
+    "LlmMetric",
 ]

@@ -95,7 +95,12 @@ def chat():
     if not data or "message" not in data or not str(data["message"]).strip():
         return jsonify({"error": "Message cannot be empty"}), 400
 
-    user_msg = str(data["message"]).strip()
+    from services.guardrails import validate_input, MAX_CHAT_LENGTH
+    iv = validate_input(str(data["message"]), max_length=MAX_CHAT_LENGTH)
+    if not iv["valid"]:
+        return jsonify({"error": iv["reason"]}), 400
+
+    user_msg = iv["cleaned_text"]
 
     # 1. Load authenticated, server-side conversation history (never trust client-supplied history)
     formatted_messages = []
@@ -180,6 +185,26 @@ def chat():
         logger.error(f"Error persisting assistant chat message: {e}", exc_info=True)
 
     ai_meta = agent_result.get("ai_metadata") or {}
+    rag_items = [
+        {
+            "topic": r.get("topic"),
+            "source": r.get("source"),
+            "relevance_score": r.get("relevance_score"),
+            "text": r.get("text")[:150] + "..."
+        }
+        for r in (agent_result.get("rag_context") or [])
+        if isinstance(r, dict) and r.get("text")
+    ]
+    agent_activity = {
+        "request_id": agent_result.get("request_id"),
+        "intent": agent_result.get("intent"),
+        "selected_agents": agent_result.get("selected_agents") or [],
+        "completed_agents": agent_result.get("completed_agents") or [],
+        "skipped_agents": agent_result.get("skipped_agents") or [],
+        "failed_agents": agent_result.get("failed_agents") or [],
+        "total_duration_ms": agent_result.get("total_duration_ms", 0.0),
+        "trace": agent_result.get("execution_trace") or [],
+    }
     return jsonify({
         "response": reply_content,
         "priority_override": is_safety_override,
@@ -191,9 +216,6 @@ def chat():
         "fallback_reason": ai_meta.get("fallback_reason"),
         "safety_alert": agent_result.get("safety_alert") or {},
         "recommendations": agent_result.get("recommendations") or [],
-        "rag_context": [
-            {"topic": r.get("topic"), "text": r.get("text")[:150] + "..."}
-            for r in (agent_result.get("rag_context") or [])
-            if isinstance(r, dict) and r.get("text")
-        ]
+        "rag_context": rag_items,
+        "agent_activity": agent_activity,
     }), 200

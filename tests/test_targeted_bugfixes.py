@@ -111,20 +111,22 @@ def test_multi_agent_evaluation_workflow_and_trace(client):
     assert "multi_agent_evaluation" in data
     eval_data = data["multi_agent_evaluation"]
     assert eval_data["status"] == "completed"
-    assert eval_data["total_agents"] == 5
-    assert eval_data["successful_agents"] == 5
-    assert len(eval_data["trace"]) == 5
+    # Phase 2 replaces the static 5-agent stub with genuine 6-node runtime tracing
+    assert eval_data["total_agents"] >= 5
+    assert eval_data["successful_agents"] == eval_data["total_agents"]
+    assert len(eval_data["trace"]) == eval_data["total_agents"]
 
     # Check that individual agents executed and reported contributions
     agent_names = [t["agent"] for t in eval_data["trace"]]
-    assert "Orchestrator Agent" in agent_names
+    assert "Supervisor Agent" in agent_names
     assert "Distress Analysis Agent" in agent_names
     assert "Safety Agent" in agent_names
     assert "Monitoring Agent" in agent_names
     assert "Recommendation Agent" in agent_names
+    assert "Output Validator" in agent_names
 
     for t in eval_data["trace"]:
-        assert t["status"] == "success"
+        assert t["status"] in ("completed", "success")
         assert len(t["contribution"]) > 10
 
     # Verify recommendations are properly structured

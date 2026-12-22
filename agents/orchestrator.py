@@ -1,13 +1,14 @@
 # agents/orchestrator.py
-"""Agent 1: Orchestrator Agent.
-Central interface to the multi-agent workflow. Coordinates execution of all 6 agents,
-manages AgentState across LangGraph nodes, and provides clean high-level methods
-for Flask routes.
+"""Agent 1: Intelligent Supervisor & Orchestrator Agent.
+Central interface to the CareAI 2.0 multi-agent LangGraph workflow. Coordinates dynamic
+agent selection, thread-safe parallel analysis, guardrails, and real execution tracing.
 """
 
+import uuid
 from typing import Dict, Any, List, Optional
 from agents.graph import mental_health_graph
 from agents.state import AgentState
+
 
 class Orchestrator:
     def __init__(self):
@@ -15,6 +16,8 @@ class Orchestrator:
 
     def run_workflow(self, initial_state: AgentState) -> AgentState:
         """Executes the coordinated LangGraph workflow."""
+        if "request_id" not in initial_state:
+            initial_state["request_id"] = str(uuid.uuid4())
         result = self.graph.invoke(initial_state)
         return result
 

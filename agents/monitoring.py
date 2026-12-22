@@ -229,7 +229,10 @@ def monitoring_agent_node(state: AgentState) -> Dict[str, Any]:
             historical = []
 
     conversational_signals = []
-    if user_id:
+    # Respect Phase 1 chat_analysis consent when invoked with explicit consent_permissions
+    consent_perms = state.get("consent_permissions")
+    allow_chat_history = True if consent_perms is None else bool(consent_perms.get("chat_analysis", False))
+    if user_id and allow_chat_history:
         try:
             conversational_signals = fetch_user_conversational_history(user_id)
         except Exception:

@@ -15,8 +15,9 @@ def run_additive_migrations(app):
     """Safely checks and adds any missing columns, indexes, or tables needed for features."""
     with app.app_context():
         try:
-            # 1. Ensure all declared tables exist (import privacy models so metadata is registered)
+            # 1. Ensure all declared tables exist (import privacy and trace models so metadata is registered)
             import models.privacy  # noqa: F401
+            import models.trace  # noqa: F401
             db.create_all()
 
             inspector = inspect(db.engine)

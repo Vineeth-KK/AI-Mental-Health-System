@@ -376,8 +376,8 @@ document.getElementById("checkinForm").addEventListener("submit", function(e) {
             <div class="flex-grow-1">
               <div class="d-flex align-items-center justify-content-between mb-1">
                 <span class="fw-bold text-white small">${idx + 1}. ${escapeHtml(t.agent)}</span>
-                <span class="badge bg-success bg-opacity-25 text-success rounded-pill px-2 py-1" style="font-size: 0.7rem; text-transform: uppercase;">
-                  ${escapeHtml(t.status)}
+                <span class="badge ${t.status === 'failed' ? 'bg-danger bg-opacity-25 text-danger' : 'bg-success bg-opacity-25 text-success'} rounded-pill px-2 py-1" style="font-size: 0.7rem; text-transform: uppercase;">
+                  ${escapeHtml(t.status)} • ${Number(t.duration_ms || 0).toFixed(1)} ms
                 </span>
               </div>
               <p class="text-muted small mb-0" style="line-height: 1.55; font-size: 0.82rem;">${escapeHtml(t.contribution)}</p>

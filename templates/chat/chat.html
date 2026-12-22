@@ -156,6 +156,20 @@
             <span class="pill-badge py-0 px-2 small text-light" style="background: rgba(255, 255, 255, 0.1);">RAG Vector</span>
           </div>
         </div>
+
+        <!-- Collapsible Completed Agent Activity (Post-Response Execution Record) -->
+        <div class="mt-3 pt-3 border-top border-secondary border-opacity-25">
+          <button class="btn btn-sm btn-outline-info w-100 rounded-pill d-flex justify-content-between align-items-center px-3"
+                  type="button" data-bs-toggle="collapse" data-bs-target="#agentActivityCollapse" aria-expanded="false" aria-controls="agentActivityCollapse">
+            <span><i class="bi bi-activity me-1"></i> Agent Activity (Execution Record)</span>
+            <span class="badge bg-info bg-opacity-25 text-info rounded-pill" id="agentActivityCount">Ready</span>
+          </button>
+          <div class="collapse mt-2" id="agentActivityCollapse">
+            <div id="agentActivityBody" class="p-2 rounded-3 small text-secondary" style="background: rgba(255,255,255,0.02); border: 1px solid var(--card-border); max-height: 240px; overflow-y: auto;">
+              Send a message to view completed execution records (agents executed, skipped, durations, and fallback status).
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Card 3: 24/7 Crisis Helplines -->
@@ -272,6 +286,7 @@ chatForm.addEventListener("submit", function(e) {
     const isNotice = data.is_fallback === true || data.is_error === true;
 
     appendMessage("assistant", reply, isOverride, isNotice);
+    renderAgentActivity(data.agent_activity, data.rag_context);
 
     // Save history
     conversationHistory.push({ role: "user", content: text });
@@ -283,6 +298,39 @@ chatForm.addEventListener("submit", function(e) {
     appendMessage("assistant", "I am having difficulty connecting to the multi-agent service at this moment. Please try again shortly.");
   });
 });
+
+function renderAgentActivity(activity, ragItems) {
+  const body = document.getElementById("agentActivityBody");
+  const badge = document.getElementById("agentActivityCount");
+  if (!body || !badge || !activity) return;
+
+  const trace = Array.isArray(activity.trace) ? activity.trace : [];
+  const skipped = Array.isArray(activity.skipped_agents) ? activity.skipped_agents : [];
+  badge.textContent = `${trace.length} ran • ${Number(activity.total_duration_ms || 0).toFixed(0)} ms`;
+
+  let html = `<div class="mb-2 text-white fw-semibold">Completed Execution Record <span class="text-muted fw-normal">(Intent: ${escapeHtml(activity.intent || "chat")})</span></div>`;
+  html += trace.map(item => {
+    const st = item.status || "completed";
+    const cls = st === "completed" ? "text-success" : (st === "failed" ? "text-danger" : "text-warning");
+    const fb = item.is_fallback ? ` <span class="badge bg-warning bg-opacity-25 text-warning">fallback</span>` : "";
+    return `<div class="py-1 border-bottom border-secondary border-opacity-10">
+      <div class="d-flex justify-content-between">
+        <span class="text-light fw-semibold">${escapeHtml(item.agent_name)}</span>
+        <span class="${cls}">${escapeHtml(st)} (${Number(item.duration_ms || 0).toFixed(1)} ms)${fb}</span>
+      </div>
+      <div class="text-muted" style="font-size: 0.72rem;">${escapeHtml(item.summary || "")}</div>
+    </div>`;
+  }).join("");
+
+  if (skipped.length > 0) {
+    html += `<div class="mt-2 text-muted" style="font-size: 0.72rem;"><strong>Skipped / Not Required:</strong> ${skipped.map(escapeHtml).join(", ")}</div>`;
+  }
+  if (Array.isArray(ragItems) && ragItems.length > 0) {
+    const srcs = ragItems.map(r => r.source || r.topic).filter(Boolean).map(escapeHtml).join(", ");
+    if (srcs) html += `<div class="mt-1 text-info" style="font-size: 0.72rem;"><strong>Sources:</strong> ${srcs}</div>`;
+  }
+  body.innerHTML = html;
+}
 
 // Quick prompts click handler
 document.querySelectorAll(".quick-prompt").forEach(btn => {
