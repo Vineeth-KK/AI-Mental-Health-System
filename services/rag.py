@@ -311,13 +311,13 @@ class RAGService:
         self,
         query_text: str,
         n_results: int = 3,
-        method: str = "hybrid",
+        method: str = "semantic",
         category_filter: Optional[str] = None,
         min_relevance: Optional[float] = None,
         request_id: Optional[str] = None,
         user_id: Optional[int] = None,
     ) -> List[Dict[str, Any]]:
-        """Hybrid RAG 2.0 query supporting keyword, semantic, hybrid (RRF, default), and hybrid_reranked.
+        """Hybrid RAG 2.0 query supporting semantic (default), keyword, hybrid (RRF), and hybrid_reranked.
         Applies evidence relevance filtering and adversarial-query abstention.
         """
         t0 = time.perf_counter()
@@ -332,6 +332,8 @@ class RAGService:
         except Exception:
             pass
 
+        if not self._initialized:
+            self._init_collection()
         effective_min = self.DEFAULT_MIN_SEMANTIC_REL if min_relevance is None else float(min_relevance)
         sem_avail = bool(self._collection is not None and self._collection.count() > 0)
 
@@ -344,7 +346,7 @@ class RAGService:
             if effective_min > 0.0:
                 final = [x for x in final if self._passes_relevance_gate(x, effective_min, semantic_available=sem_avail)]
         else:
-            kw = self._bm25_query(query_text, n_results=max(n_results * 2, 6), category_filter=category_filter)
+            kw = [x for x in self._bm25_query(query_text, n_results=max(n_results * 2, 6), category_filter=category_filter) if float(x.get("raw_bm25", 0.0)) >= 1.8]
             sem = self._semantic_query(query_text, n_results=max(n_results * 2, 6), category_filter=category_filter)
             fused: Dict[str, Dict[str, Any]] = {}
             for rank, item in enumerate(kw, start=1):
@@ -356,7 +358,7 @@ class RAGService:
                 fused[cid] = entry
             for rank, item in enumerate(sem, start=1):
                 cid = item["chunk_id"]
-                add_rrf = 1.0 / (60 + rank)
+                add_rrf = 1.5 / (60 + rank)
                 if cid in fused:
                     fused[cid]["rrf_score"] = round(fused[cid]["rrf_score"] + add_rrf, 6)
                     fused[cid]["semantic_score"] = item["relevance_score"]

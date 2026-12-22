@@ -343,6 +343,13 @@ def build_user_export(user_id: int) -> Dict[str, Any]:
         ).order_by(AuditLog.created_at.desc()).limit(200).all()
     ]
 
+    from models.voice import VoicePreference
+    from models.planning import WellbeingPlan
+    from models.intelligence import ConfirmedTheme
+    vp = VoicePreference.query.filter_by(user_id=user_id).first()
+    plans = [p.to_dict() for p in WellbeingPlan.query.filter_by(user_id=user_id).order_by(WellbeingPlan.created_at.desc()).all()]
+    themes = [t.to_dict() for t in ConfirmedTheme.query.filter_by(user_id=user_id).all()]
+
     export_payload = {
         "exported_at": _utcnow().isoformat(),
         "application": "CareAI (Non-Diagnostic Wellbeing Support)",
@@ -356,6 +363,9 @@ def build_user_export(user_id: int) -> Dict[str, Any]:
         "checkins": checkins,
         "journals": journals,
         "chat_messages": chat_messages,
+        "confirmed_themes": themes,
+        "wellbeing_plans": plans,
+        "voice_preferences": vp.to_dict() if vp else None,
         "consents": get_user_consents(user_id),
         "consent_history": consent_history,
         "retention_policy": get_retention_policy(user_id),
@@ -376,8 +386,11 @@ def build_user_export(user_id: int) -> Dict[str, Any]:
 
 
 def _mark_derived_draft_summaries_stale(user_id: int, source_label: str) -> int:
-    """Updates unapproved draft CaseSummary records when source data is deleted; preserves SafetyAlerts."""
-    drafts = CaseSummary.query.filter_by(user_id=user_id, status="draft").all()
+    """Updates unapproved draft/awaiting_review CaseSummary records when source data is deleted; preserves SafetyAlerts."""
+    drafts = CaseSummary.query.filter(
+        CaseSummary.user_id == user_id,
+        CaseSummary.status.in_(["draft", "awaiting_review"]),
+    ).all()
     for d in drafts:
         d.status = "source_deleted"
         d.full_content = (
