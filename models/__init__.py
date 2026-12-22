@@ -24,6 +24,7 @@ from models.planning import (
     PlanRevision,
     CounselorReview,
 )
+from models.voice import VoicePreference
 
 __all__ = [
     "User",
@@ -50,4 +51,5 @@ __all__ = [
     "ActivityFeedback",
     "PlanRevision",
     "CounselorReview",
+    "VoicePreference",
 ]

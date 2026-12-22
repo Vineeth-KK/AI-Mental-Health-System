@@ -75,7 +75,7 @@ def _login(client, email, password):
 def test_default_consents_disabled_and_future_unavailable(app, users):
     with app.app_context():
         consents = get_user_consents(users["u1"])
-        assert len(consents) == 6
+        assert len(consents) == 8
         assert all(c["granted"] is False for c in consents)
         future_scopes = {c["scope"]: c for c in consents if not c["available_now"]}
         # Phase 3 enabled ai_memory (still default False); voice_audio_retention remains unavailable until Phase 6

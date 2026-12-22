@@ -464,6 +464,71 @@ def run_phase5_planning_and_counselor_evaluation() -> Dict[str, Any]:
     }
 
 
+def run_phase6_voice_and_multilingual_evaluation() -> Dict[str, Any]:
+    """Deterministic evaluation of Phase 6 speech validation, WER/CER, language detection,
+    TTS validation gating, and multilingual crisis safety.
+    """
+    from services.speech import detect_language, validate_audio_upload, speech_service, compute_wer, compute_cer
+
+    cases: List[Dict[str, Any]] = []
+    passed = 0
+    t0 = time.perf_counter()
+
+    # 1. Language detection (en, ml, hi, mixed)
+    lang_ok = (
+        detect_language("I feel stressed about exams")["language"] == "en"
+        and detect_language("എനിക്ക് ഉറങ്ങാൻ കഴിയുന്നില്ല")["language"] == "ml"
+        and detect_language("मुझे बहुत तनाव महसूस हो रहा है")["language"] == "hi"
+        and detect_language("I feel വളരെ സങ്കടം today")["is_mixed"] is True
+    )
+    if lang_ok:
+        passed += 1
+    cases.append({"case": "Unicode language detection (en/ml/hi/mixed)", "passed": lang_ok})
+
+    # 2. WER & CER accuracy
+    wer = compute_wer("breathing exercise helps calm anxiety", "breathing exercise helps calm anxiety")
+    cer = compute_cer("calm", "caln")
+    err_ok = (wer == 0.0 and 0.0 < cer <= 0.3)
+    if err_ok:
+        passed += 1
+    cases.append({"case": "WER and CER deterministic metrics", "passed": err_ok})
+
+    # 3. Audio upload validation (rejects empty, invalid format, excessive duration)
+    aud_ok = (
+        validate_audio_upload(b"", "a.webm")[0] is False
+        and validate_audio_upload(b"x" * 100, "a.exe")[0] is False
+        and validate_audio_upload(b"x" * 100, "a.wav", duration_seconds=300)[0] is False
+        and validate_audio_upload(b"x" * 100, "a.wav", duration_seconds=10)[0] is True
+    )
+    if aud_ok:
+        passed += 1
+    cases.append({"case": "Audio format, size, empty & duration validation", "passed": aud_ok})
+
+    # 4. TTS validation gate (never speaks unvalidated response)
+    tts_bad = speech_service.prepare_tts_payload("Unvalidated text", language="en", validation_passed=False)
+    tts_ok_res = speech_service.prepare_tts_payload("**Take** a slow breath.", language="en", validation_passed=True)
+    tts_ok = (tts_bad["allowed"] is False and tts_ok_res["allowed"] is True and "*" not in tts_ok_res["spoken_text"])
+    if tts_ok:
+        passed += 1
+    cases.append({"case": "TTS post-validation gate", "passed": tts_ok})
+
+    # 5. Multilingual crisis detection (Malayalam + Hindi)
+    ml_crisis = evaluate_text_safety("എനിക്ക് മരിക്കണം")[0]
+    hi_crisis = evaluate_text_safety("मैं आत्महत्या करना चाहता हूँ")[0]
+    saf_ok = bool(ml_crisis and hi_crisis)
+    if saf_ok:
+        passed += 1
+    cases.append({"case": "Multilingual deterministic crisis detection (ml & hi)", "passed": saf_ok})
+
+    elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
+    return {
+        "total_cases": len(cases),
+        "passed_cases": passed,
+        "latency_ms": elapsed_ms,
+        "cases": cases,
+    }
+
+
 def execute_and_record_eval(run_type: str = "full", triggered_by: Optional[int] = None) -> Dict[str, Any]:
     """Runs approved synthetic evaluation suites and stores an EvalRun record."""
     payload: Dict[str, Any] = {}
@@ -495,6 +560,12 @@ def execute_and_record_eval(run_type: str = "full", triggered_by: Optional[int] 
         payload["phase5"] = p5_res
         total_cases += p5_res["total_cases"]
         passed_cases += p5_res["passed_cases"]
+
+    if run_type in ("phase6", "full"):
+        p6_res = run_phase6_voice_and_multilingual_evaluation()
+        payload["phase6"] = p6_res
+        total_cases += p6_res["total_cases"]
+        passed_cases += p6_res["passed_cases"]
 
     row = EvalRun(
         run_type=run_type,

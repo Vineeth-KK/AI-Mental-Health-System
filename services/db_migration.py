@@ -22,6 +22,7 @@ def run_additive_migrations(app):
             import models.eval  # noqa: F401
             import models.intelligence  # noqa: F401
             import models.planning  # noqa: F401
+            import models.voice  # noqa: F401
             db.create_all()
 
             inspector = inspect(db.engine)
@@ -42,6 +43,14 @@ def run_additive_migrations(app):
                     if "detected_emotions" not in chat_cols:
                         conn.execute(text("ALTER TABLE chat_messages ADD COLUMN detected_emotions VARCHAR(255)"))
                         logger.info("Added detected_emotions column to chat_messages")
+                    if "input_modality" not in chat_cols:
+                        conn.execute(text("ALTER TABLE chat_messages ADD COLUMN input_modality VARCHAR(16) DEFAULT 'text'"))
+                    if "language_code" not in chat_cols:
+                        conn.execute(text("ALTER TABLE chat_messages ADD COLUMN language_code VARCHAR(16) DEFAULT 'en'"))
+                    if "speech_provider" not in chat_cols:
+                        conn.execute(text("ALTER TABLE chat_messages ADD COLUMN speech_provider VARCHAR(32)"))
+                    if "transcription_ms" not in chat_cols:
+                        conn.execute(text("ALTER TABLE chat_messages ADD COLUMN transcription_ms FLOAT"))
 
                 # 3. Check users for role column and password_hash length compatibility
                 if "users" in existing_tables:

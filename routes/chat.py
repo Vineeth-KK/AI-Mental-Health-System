@@ -101,6 +101,24 @@ def chat():
         return jsonify({"error": iv["reason"]}), 400
 
     user_msg = iv["cleaned_text"]
+    input_modality = str(data.get("input_modality", "text")).strip().lower()
+    if input_modality not in ("text", "voice"):
+        input_modality = "text"
+    req_lang = str(data.get("language_code", "auto")).strip().lower()
+    speech_provider = str(data.get("speech_provider", "")).strip()[:32] or None
+    transcription_ms = data.get("transcription_ms")
+
+    if input_modality == "voice":
+        from services.privacy import has_consent
+        if not has_consent(current_user.id, "voice_processing"):
+            return jsonify({"error": "Voice processing consent is required for voice-transcribed input. Please enable it in Privacy & Data Controls or use text chat."}), 403
+
+    from services.speech import detect_language, SUPPORTED_LANGUAGES
+    if req_lang in SUPPORTED_LANGUAGES:
+        resolved_lang = req_lang
+    else:
+        det = detect_language(user_msg)
+        resolved_lang = det["language"] if det["language"] in SUPPORTED_LANGUAGES else "en"
 
     # 1. Load authenticated, server-side conversation history within short-term token/turn budget
     formatted_messages = []
@@ -133,7 +151,11 @@ def chat():
         content=user_msg,
         distress_score=distress_signal.get("distress_score") if distress_signal else None,
         sentiment=distress_signal.get("sentiment") if distress_signal else None,
-        detected_emotions=distress_signal.get("detected_emotions") if distress_signal else None
+        detected_emotions=distress_signal.get("detected_emotions") if distress_signal else None,
+        input_modality=input_modality,
+        language_code=resolved_lang,
+        speech_provider=speech_provider,
+        transcription_ms=float(transcription_ms) if transcription_ms is not None else None,
     )
     try:
         db.session.add(user_chat_record)
@@ -168,7 +190,9 @@ def chat():
         user_id=current_user.id,
         user_name=current_user.username,
         messages=formatted_messages,
-        current_checkin=checkin_dict
+        current_checkin=checkin_dict,
+        preferred_language=resolved_lang,
+        input_modality=input_modality,
     )
 
     reply_content = agent_result.get("response", "I am here to support you.")
@@ -179,7 +203,9 @@ def chat():
         user_id=current_user.id,
         role="assistant",
         content=reply_content,
-        is_safety_override=is_safety_override
+        is_safety_override=is_safety_override,
+        input_modality="text",
+        language_code=resolved_lang,
     )
     try:
         db.session.add(assistant_chat_record)
@@ -241,4 +267,112 @@ def chat():
         "rag_context": rag_items,
         "memory_references": memory_refs,
         "agent_activity": agent_activity,
+        "language_code": resolved_lang,
+        "input_modality": input_modality,
     }), 200
+
+
+@chat_bp.route("/api/voice/capabilities", methods=["GET"])
+@login_required
+def voice_capabilities():
+    from services.speech import speech_service
+    from services.privacy import has_consent
+    caps = speech_service.get_capabilities()
+    caps["consents"] = {
+        "voice_processing": has_consent(current_user.id, "voice_processing"),
+        "external_speech_disclosure": has_consent(current_user.id, "external_speech_disclosure"),
+        "voice_audio_retention": False,
+    }
+    return jsonify(caps), 200
+
+
+@chat_bp.route("/api/voice/preferences", methods=["GET", "POST"])
+@login_required
+def voice_preferences():
+    from models.voice import VoicePreference
+    from services.speech import SUPPORTED_LANGUAGES
+    pref = VoicePreference.query.filter_by(user_id=current_user.id).first()
+    if request.method == "GET":
+        if not pref:
+            return jsonify({
+                "preferred_language": "en",
+                "auto_detect_language": True,
+                "auto_play_tts": False,
+                "playback_speed": 1.0,
+                "speech_provider": "browser_webspeech",
+            }), 200
+        return jsonify(pref.to_dict()), 200
+
+    data = request.get_json() or {}
+    if not pref:
+        pref = VoicePreference(user_id=current_user.id)
+        db.session.add(pref)
+    lang = str(data.get("preferred_language", pref.preferred_language or "en")).strip().lower()
+    if lang in SUPPORTED_LANGUAGES:
+        pref.preferred_language = lang
+    if "auto_detect_language" in data:
+        pref.auto_detect_language = bool(data["auto_detect_language"])
+    if "auto_play_tts" in data:
+        pref.auto_play_tts = bool(data["auto_play_tts"])
+    if "playback_speed" in data:
+        try:
+            pref.playback_speed = max(0.75, min(float(data["playback_speed"]), 1.5))
+        except (TypeError, ValueError):
+            pass
+    if "speech_provider" in data and str(data["speech_provider"]) in ("browser_webspeech", "local_whisper"):
+        pref.speech_provider = str(data["speech_provider"])
+    db.session.commit()
+    return jsonify({"success": True, "preferences": pref.to_dict()}), 200
+
+
+@chat_bp.route("/api/voice/transcribe", methods=["POST"])
+@login_required
+def voice_transcribe():
+    from services.privacy import has_consent, log_audit
+    from services.speech import speech_service
+
+    if not has_consent(current_user.id, "voice_processing"):
+        return jsonify({"error": "Voice processing consent is required."}), 403
+
+    audio_file = request.files.get("audio")
+    if not audio_file:
+        return jsonify({"error": "No audio file uploaded."}), 400
+
+    audio_bytes = audio_file.read()
+    language = str(request.form.get("language", "en")).strip().lower()
+    provider = str(request.form.get("provider", "local_whisper")).strip().lower()
+    duration = request.form.get("duration_seconds")
+
+    res = speech_service.transcribe_audio(
+        audio_bytes=audio_bytes,
+        filename=audio_file.filename or "recording.webm",
+        language=language,
+        duration_seconds=duration,
+        provider=provider,
+    )
+    log_audit(
+        actor_id=current_user.id,
+        subject_id=current_user.id,
+        action="voice_transcribe",
+        resource_type="voice_input",
+        purpose=f"Ephemeral STT ({provider}, lang={language})",
+        result="success" if res.get("success") else "failed",
+    )
+    status_code = 200 if res.get("success") else 400
+    return jsonify(res), status_code
+
+
+@chat_bp.route("/api/voice/tts", methods=["POST"])
+@login_required
+def voice_tts():
+    from services.speech import speech_service
+    data = request.get_json() or {}
+    payload = speech_service.prepare_tts_payload(
+        validated_text=str(data.get("text", "")),
+        language=str(data.get("language", "en")),
+        validation_passed=bool(data.get("validation_passed", True)),
+        speed=float(data.get("speed", 1.0) or 1.0),
+    )
+    if not payload.get("allowed"):
+        return jsonify(payload), 400
+    return jsonify(payload), 200

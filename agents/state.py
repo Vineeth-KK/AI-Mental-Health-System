@@ -52,6 +52,8 @@ class AgentState(TypedDict, total=False):
     narrative_synthesis: Optional[Dict[str, Any]]
     planning_request: Optional[Dict[str, Any]]
     wellbeing_plan: Optional[Dict[str, Any]]
+    preferred_language: Optional[str]
+    input_modality: Optional[str]
 
     # Verification, Guardrails, Telemetry & Final Output
     guardrail_flags: List[str]

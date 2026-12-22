@@ -75,15 +75,42 @@
 
       <!-- Input Bar -->
       <div class="p-3 border-top border-secondary border-opacity-10" style="background: rgba(0, 0, 0, 0.25);">
+        <!-- Phase 6: Multilingual Voice Companion Controls -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 px-1">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <select id="voiceLangSelect" aria-label="Conversation language" class="form-select form-select-sm bg-dark text-light border-secondary border-opacity-25 rounded-pill" style="width:auto;">
+              <option value="en">English (en-US)</option>
+              <option value="ml">Malayalam – Experimental (ml-IN)</option>
+              <option value="hi">Hindi – Experimental (hi-IN)</option>
+            </select>
+            <button type="button" id="micBtn" aria-label="Start voice input" class="btn btn-sm btn-outline-info rounded-pill px-3">
+              <i class="bi bi-mic-fill me-1"></i><span id="micLabel">Voice Input</span>
+            </button>
+            <button type="button" id="micStopBtn" aria-label="Stop recording" class="btn btn-sm btn-outline-warning rounded-pill d-none">Stop</button>
+            <button type="button" id="micCancelBtn" aria-label="Cancel recording" class="btn btn-sm btn-outline-danger rounded-pill d-none">Cancel</button>
+            <span id="voiceStatusBadge" class="small text-secondary" aria-live="polite"></span>
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" id="ttsSpeakBtn" aria-label="Read last reply aloud" class="btn btn-sm btn-outline-light rounded-pill px-2" disabled>
+              <i class="bi bi-volume-up me-1"></i>Speak
+            </button>
+            <button type="button" id="ttsStopBtn" aria-label="Stop speech playback" class="btn btn-sm btn-outline-secondary rounded-pill px-2 d-none">Stop Audio</button>
+            <select id="ttsSpeedSelect" aria-label="Playback speed" class="form-select form-select-sm bg-dark text-light border-secondary border-opacity-25 rounded-pill" style="width:auto;">
+              <option value="0.85">0.85x</option>
+              <option value="1.0" selected>1.0x</option>
+              <option value="1.25">1.25x</option>
+            </select>
+          </div>
+        </div>
         <form id="chatForm" class="d-flex gap-2">
-          <input type="text" id="chatInput" class="form-control rounded-pill px-4 py-2" placeholder="Share what you are feeling or ask a question..." autocomplete="off" required>
+          <input type="text" id="chatInput" class="form-control rounded-pill px-4 py-2" placeholder="Share what you are feeling, or use Voice Input to edit transcript before sending..." autocomplete="off" required>
           <button type="submit" id="sendBtn" class="btn-mira-primary px-4 py-2 d-flex align-items-center gap-2">
             <i class="bi bi-send-fill"></i> <span class="d-none d-sm-inline">Send</span>
           </button>
         </form>
-        <div class="d-flex justify-content-between align-items-center text-muted small mt-2 px-2">
-          <span>CareAI offers empathetic support & relaxation practices. Not for medical diagnosis or clinical emergencies.</span>
-          <span class="pill-badge pill-badge-blue py-0 px-2 small">Confidential</span>
+        <div class="d-flex flex-wrap justify-content-between align-items-center text-muted small mt-2 px-2 gap-1">
+          <span>CareAI offers empathetic support &amp; relaxation practices. Not for medical diagnosis. Raw audio is not retained.</span>
+          <a href="{{ url_for('privacy.privacy_centre') }}" class="text-info text-decoration-none small">Voice Privacy &amp; Consent</a>
         </div>
       </div>
     </div>
@@ -281,11 +308,114 @@ function appendMessage(role, text, isSafetyOverride = false, isNotice = false, r
   chatContainer.scrollTop = chatContainer.scrollHeight;
 }
 
+let lastInputModality = "text";
+let lastReplyText = "";
+let lastReplyValidated = false;
+let voiceRec = null;
+let voiceTimer = null;
+let voiceSeconds = 0;
+
+const micBtn = document.getElementById("micBtn");
+const micStopBtn = document.getElementById("micStopBtn");
+const micCancelBtn = document.getElementById("micCancelBtn");
+const voiceStatusBadge = document.getElementById("voiceStatusBadge");
+const voiceLangSelect = document.getElementById("voiceLangSelect");
+const ttsSpeakBtn = document.getElementById("ttsSpeakBtn");
+const ttsStopBtn = document.getElementById("ttsStopBtn");
+const ttsSpeedSelect = document.getElementById("ttsSpeedSelect");
+
+function resetMicUi(msg) {
+  if (voiceTimer) { clearInterval(voiceTimer); voiceTimer = null; }
+  micBtn.disabled = false;
+  micStopBtn.classList.add("d-none");
+  micCancelBtn.classList.add("d-none");
+  if (msg !== undefined) voiceStatusBadge.textContent = msg;
+}
+
+micBtn?.addEventListener("click", async () => {
+  const capRes = await fetch("/api/voice/capabilities").then(r => r.json()).catch(() => null);
+  if (!capRes || !capRes.consents || !capRes.consents.voice_processing) {
+    voiceStatusBadge.textContent = "Enable 'Voice Companion' consent in Privacy & Data Controls first.";
+    return;
+  }
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    voiceStatusBadge.textContent = "Browser speech recognition unsupported; please type below.";
+    return;
+  }
+  const langMap = { en: "en-US", ml: "ml-IN", hi: "hi-IN" };
+  voiceRec = new SpeechRec();
+  voiceRec.lang = langMap[voiceLangSelect.value] || "en-US";
+  voiceRec.interimResults = true;
+  voiceSeconds = 0;
+  voiceStatusBadge.textContent = "Listening (0s)...";
+  micBtn.disabled = true;
+  micStopBtn.classList.remove("d-none");
+  micCancelBtn.classList.remove("d-none");
+  voiceTimer = setInterval(() => {
+    voiceSeconds += 1;
+    voiceStatusBadge.textContent = `Listening (${voiceSeconds}s)...`;
+    if (voiceSeconds >= 120) { voiceRec.stop(); }
+  }, 1000);
+
+  voiceRec.onresult = (ev) => {
+    let txt = "";
+    for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
+    chatInput.value = txt.trim();
+    lastInputModality = "voice";
+  };
+  voiceRec.onerror = (ev) => {
+    resetMicUi(ev.error === "not-allowed" ? "Microphone permission denied. Use text input." : `Voice error: ${ev.error}`);
+  };
+  voiceRec.onend = () => {
+    resetMicUi(chatInput.value ? "Transcript ready — review & edit before sending." : "No speech detected.");
+  };
+  voiceRec.start();
+});
+
+micStopBtn?.addEventListener("click", () => { if (voiceRec) voiceRec.stop(); });
+micCancelBtn?.addEventListener("click", () => {
+  if (voiceRec) { voiceRec.abort(); }
+  chatInput.value = "";
+  lastInputModality = "text";
+  resetMicUi("Voice input cancelled.");
+});
+
+ttsSpeakBtn?.addEventListener("click", async () => {
+  if (!lastReplyText || !window.speechSynthesis) return;
+  const res = await fetch("/api/voice/tts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+    body: JSON.stringify({
+      text: lastReplyText,
+      language: voiceLangSelect.value,
+      validation_passed: lastReplyValidated,
+      speed: parseFloat(ttsSpeedSelect.value || "1.0")
+    })
+  });
+  const data = await res.json();
+  if (!res.ok || !data.allowed) return;
+  window.speechSynthesis.cancel();
+  const utt = new SpeechSynthesisUtterance(data.spoken_text);
+  utt.lang = data.bcp47;
+  utt.rate = data.speed;
+  ttsStopBtn.classList.remove("d-none");
+  utt.onend = () => ttsStopBtn.classList.add("d-none");
+  window.speechSynthesis.speak(utt);
+});
+
+ttsStopBtn?.addEventListener("click", () => {
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  ttsStopBtn.classList.add("d-none");
+});
+
 chatForm.addEventListener("submit", function(e) {
   e.preventDefault();
   const text = chatInput.value.trim();
   if (!text) return;
 
+  const modalityToSend = lastInputModality;
+  lastInputModality = "text";
   appendMessage("user", text);
   chatInput.value = "";
   chatInput.focus();
@@ -299,19 +429,28 @@ chatForm.addEventListener("submit", function(e) {
       "Content-Type": "application/json",
       "X-CSRFToken": getCsrfToken()
     },
-    body: JSON.stringify({ message: text, history: conversationHistory })
+    body: JSON.stringify({
+      message: text,
+      input_modality: modalityToSend,
+      language_code: voiceLangSelect ? voiceLangSelect.value : "en",
+      speech_provider: modalityToSend === "voice" ? "browser_webspeech" : null,
+      history: conversationHistory
+    })
   })
   .then(r => r.json())
   .then(data => {
     typingIndicator.classList.add("d-none");
     sendBtn.disabled = false;
 
-    const reply = data.response || "I am here with you. How can I help you further?";
+    const reply = data.response || data.error || "I am here with you. How can I help you further?";
     const isOverride = data.priority_override === true;
-    const isNotice = data.is_fallback === true || data.is_error === true;
+    const isNotice = data.is_fallback === true || data.is_error === true || Boolean(data.error);
 
     appendMessage("assistant", reply, isOverride, isNotice, data.rag_context, data.memory_references);
     renderAgentActivity(data.agent_activity, data.rag_context);
+    lastReplyText = reply;
+    lastReplyValidated = !data.error;
+    if (ttsSpeakBtn && window.speechSynthesis) ttsSpeakBtn.disabled = !lastReplyValidated;
 
     // Save history
     conversationHistory.push({ role: "user", content: text });

@@ -62,7 +62,9 @@ class Orchestrator:
         user_id: int,
         user_name: str,
         messages: List[Dict[str, str]],
-        current_checkin: Optional[Dict[str, Any]] = None
+        current_checkin: Optional[Dict[str, Any]] = None,
+        preferred_language: str = "en",
+        input_modality: str = "text",
     ) -> AgentState:
         """Processes a chat turn through Safety, RAG Recommendation, and Conversation agents."""
         state: AgentState = {
@@ -71,6 +73,8 @@ class Orchestrator:
             "action_type": "chat",
             "messages": messages,
             "current_checkin": current_checkin,
+            "preferred_language": preferred_language,
+            "input_modality": input_modality,
             "priority_override": False
         }
         return self.run_workflow(state)

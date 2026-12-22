@@ -61,6 +61,7 @@ def generate_llm_response(
     user_id: Optional[int] = None,
     task_type: str = "chat",
     memory_context: Optional[List[Dict[str, Any]]] = None,
+    preferred_language: str = "en",
 ):
     """Generates an empathetic, context-aware response via local Ollama LLM, with versatile multi-turn fallback."""
     # Resolve model and host dynamically from Flask app config or environment
@@ -102,6 +103,10 @@ def generate_llm_response(
             )
 
     system_instruction = SYSTEM_PROMPT
+    if preferred_language == "ml":
+        system_instruction += "\nLANGUAGE INSTRUCTION (Experimental): Respond empathetically in clear, natural Malayalam (മലയാളം). Keep all responses strictly non-diagnostic."
+    elif preferred_language == "hi":
+        system_instruction += "\nLANGUAGE INSTRUCTION (Experimental): Respond empathetically in clear, natural Hindi (हिन्दी). Keep all responses strictly non-diagnostic."
     if user_name:
         system_instruction += f"\nThe user's name is {user_name}. Use their name sparingly and naturally when appropriate; do NOT formulaically prepend their name to the start of every response."
     if context_str:
@@ -1042,5 +1047,6 @@ def conversation_agent_node(state: AgentState) -> Dict[str, Any]:
         user_id=state.get("user_id"),
         task_type="chat",
         memory_context=state.get("memory_context"),
+        preferred_language=state.get("preferred_language", "en"),
     )
     return {"response": response, "ai_metadata": meta}

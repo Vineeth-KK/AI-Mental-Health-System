@@ -291,16 +291,21 @@ class RAGService:
         reranked.sort(key=lambda x: x["rerank_score"], reverse=True)
         return reranked
 
-    DEFAULT_MIN_SEMANTIC_REL = 0.35
-    DEFAULT_MIN_BM25_RAW = 1.8
+    DEFAULT_MIN_SEMANTIC_REL = 0.25
+    DEFAULT_MIN_BM25_RAW = 2.4
 
-    def _passes_relevance_gate(self, item: Dict[str, Any], min_rel: float) -> bool:
-        """Filters weak nearest-neighbor or incidental single-word hits to support abstention."""
+    def _passes_relevance_gate(self, item: Dict[str, Any], min_rel: float, semantic_available: bool = True) -> bool:
+        """Filters weak nearest-neighbor or incidental keyword hits to support abstention."""
         rel = float(item.get("relevance_score", 0.0))
         raw_bm25 = float(item.get("raw_bm25", 0.0))
         if item.get("retrieval_method") == "keyword_bm25":
-            return raw_bm25 >= self.DEFAULT_MIN_BM25_RAW and rel >= min_rel
-        return rel >= min_rel or raw_bm25 >= self.DEFAULT_MIN_BM25_RAW
+            return raw_bm25 >= self.DEFAULT_MIN_BM25_RAW
+        # In hybrid/semantic modes when vector index is active, require semantic relevance >= min_rel
+        # or strong BM25 backed by non-trivial semantic proximity
+        if semantic_available:
+            sem_s = float(item.get("semantic_score", rel))
+            return sem_s >= min_rel or (raw_bm25 >= self.DEFAULT_MIN_BM25_RAW and sem_s >= 0.15)
+        return raw_bm25 >= self.DEFAULT_MIN_BM25_RAW
 
     def query(
         self,
@@ -327,10 +332,17 @@ class RAGService:
         except Exception:
             pass
 
+        effective_min = self.DEFAULT_MIN_SEMANTIC_REL if min_relevance is None else float(min_relevance)
+        sem_avail = bool(self._collection is not None and self._collection.count() > 0)
+
         if method == "keyword":
             final = self._bm25_query(query_text, n_results=n_results, category_filter=category_filter)
+            if effective_min > 0.0:
+                final = [x for x in final if self._passes_relevance_gate(x, effective_min, semantic_available=sem_avail)]
         elif method == "semantic":
             final = self._semantic_query(query_text, n_results=n_results, category_filter=category_filter)
+            if effective_min > 0.0:
+                final = [x for x in final if self._passes_relevance_gate(x, effective_min, semantic_available=sem_avail)]
         else:
             kw = self._bm25_query(query_text, n_results=max(n_results * 2, 6), category_filter=category_filter)
             sem = self._semantic_query(query_text, n_results=max(n_results * 2, 6), category_filter=category_filter)
@@ -339,6 +351,7 @@ class RAGService:
                 cid = item["chunk_id"]
                 entry = dict(item)
                 entry["rrf_score"] = round(1.0 / (60 + rank), 6)
+                entry["semantic_score"] = 0.0
                 entry["retrieval_method"] = "hybrid_rrf"
                 fused[cid] = entry
             for rank, item in enumerate(sem, start=1):
@@ -346,22 +359,22 @@ class RAGService:
                 add_rrf = 1.0 / (60 + rank)
                 if cid in fused:
                     fused[cid]["rrf_score"] = round(fused[cid]["rrf_score"] + add_rrf, 6)
+                    fused[cid]["semantic_score"] = item["relevance_score"]
                     fused[cid]["relevance_score"] = max(fused[cid]["relevance_score"], item["relevance_score"])
                     if "raw_bm25" in item:
                         fused[cid]["raw_bm25"] = item["raw_bm25"]
                 else:
                     entry = dict(item)
                     entry["rrf_score"] = round(add_rrf, 6)
+                    entry["semantic_score"] = item["relevance_score"]
                     entry["retrieval_method"] = "hybrid_rrf"
                     fused[cid] = entry
             merged = sorted(fused.values(), key=lambda x: x["rrf_score"], reverse=True)
             if method == "hybrid_reranked":
                 merged = self._rerank(query_text, merged)
+            if effective_min > 0.0:
+                merged = [x for x in merged if self._passes_relevance_gate(x, effective_min, semantic_available=sem_avail)]
             final = merged[:n_results]
-
-        effective_min = self.DEFAULT_MIN_SEMANTIC_REL if min_relevance is None else float(min_relevance)
-        if effective_min > 0.0:
-            final = [x for x in final if self._passes_relevance_gate(x, effective_min)]
 
         latency_ms = round((time.perf_counter() - t0) * 1000, 2)
         if has_app_context():
