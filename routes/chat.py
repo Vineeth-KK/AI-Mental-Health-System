@@ -70,6 +70,16 @@ def clear_history():
     try:
         deleted_count = ChatMessage.query.filter_by(user_id=current_user.id).delete()
         db.session.commit()
+        from services.privacy import log_audit
+        log_audit(
+            actor_id=current_user.id,
+            subject_id=current_user.id,
+            action="chat_clear",
+            resource_type="chat_history",
+            purpose="User cleared full conversation history",
+            result="success",
+            details=f"deleted={deleted_count}",
+        )
         logger.info(f"Cleared {deleted_count} messages for user {current_user.id}")
         return jsonify({"success": True, "message": "Conversation history cleared."}), 200
     except Exception as e:

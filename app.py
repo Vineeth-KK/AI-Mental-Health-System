@@ -95,6 +95,7 @@ def create_app(config_class=Config):
     from routes.dashboard import dashboard_bp
     from routes.chat import chat_bp
     from routes.counselor import counselor_bp
+    from routes.privacy import privacy_bp
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(checkin_bp)
@@ -102,6 +103,7 @@ def create_app(config_class=Config):
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(chat_bp)
     app.register_blueprint(counselor_bp)
+    app.register_blueprint(privacy_bp)
 
     # Create database tables and run safe additive schema migrations
     from services.db_migration import run_additive_migrations

@@ -114,6 +114,15 @@ def login():
                 # Persistent login session: remember=True prevents logout on browser close
                 remember_val = bool(form.remember.data) if hasattr(form, "remember") else True
                 login_user(user, remember=remember_val)
+                from services.privacy import log_audit
+                log_audit(
+                    actor_id=user.id,
+                    subject_id=user.id,
+                    action="login",
+                    resource_type="session",
+                    purpose="User sign-in",
+                    result="success",
+                )
                 logger.info(f"User logged in successfully: {user.username} ({user.email})")
                 flash("Logged in successfully.", "success")
                 next_page = request.args.get("next")

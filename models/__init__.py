@@ -6,6 +6,13 @@ from models.alert import SafetyAlert
 from models.chat import ChatMessage
 from models.notification import CounselorNotification
 from models.case_note import CaseSummary
+from models.privacy import (
+    UserConsent,
+    ConsentHistory,
+    AuditLog,
+    RetentionPolicy,
+    CounselorAccessScope,
+)
 
 __all__ = [
     "User",
@@ -14,5 +21,10 @@ __all__ = [
     "SafetyAlert",
     "ChatMessage",
     "CounselorNotification",
-    "CaseSummary"
+    "CaseSummary",
+    "UserConsent",
+    "ConsentHistory",
+    "AuditLog",
+    "RetentionPolicy",
+    "CounselorAccessScope",
 ]

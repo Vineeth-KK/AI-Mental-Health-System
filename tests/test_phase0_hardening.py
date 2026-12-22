@@ -246,7 +246,10 @@ def test_counselor_api_401_403_and_post_only(client, app):
     assert client.get(f"/api/counselor/case-summary/generate/{pid}").status_code == 405
     assert client.get(f"/api/counselor/narrative/{pid}").status_code == 405
 
-    # Counselor POST -> 200 OK
+    # Counselor POST -> 200 OK (Phase 1: requires patient counselor_access consent)
+    from services.privacy import set_user_consent
+    with app.app_context():
+        set_user_consent(pid, "counselor_access", True)
     assert client.post(f"/api/counselor/narrative/{pid}").status_code == 200
 
 

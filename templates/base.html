@@ -51,6 +51,11 @@
             <i class="bi bi-chat-heart text-primary"></i> <span>AI Companion</span>
           </a>
         </li>
+        <li class="nav-item">
+          <a class="nav-link d-flex align-items-center gap-2" href="{{ url_for('privacy.privacy_centre') }}">
+            <i class="bi bi-shield-lock text-success"></i> <span>Privacy &amp; Data</span>
+          </a>
+        </li>
         {% if current_user.is_counselor and current_user.is_counselor() %}
         <li class="nav-item">
           <a class="nav-link d-flex align-items-center gap-2" href="{{ url_for('counselor.counselor_dashboard') }}">

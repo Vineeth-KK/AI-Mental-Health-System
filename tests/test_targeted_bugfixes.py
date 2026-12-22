@@ -274,7 +274,10 @@ def test_counselor_portal_data_isolation_and_actions(client, app):
         assert resolved_alert.status == "resolved"
         assert resolved_alert.resolved is True
 
-    # 5. Patient Detail Page
+    # 5. Patient Detail Page (Phase 1: requires routine counselor_access consent)
+    from services.privacy import set_user_consent
+    with app.app_context():
+        set_user_consent(patient_id, "counselor_access", True)
     r_detail = client.get(f"/counselor/patient/{patient_id}")
     assert r_detail.status_code == 200
     assert b"Patient File" in r_detail.data
