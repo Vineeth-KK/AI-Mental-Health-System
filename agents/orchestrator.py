@@ -80,5 +80,22 @@ class Orchestrator:
         from agents.narrative_agent import synthesize_crisis_narrative
         return synthesize_crisis_narrative(user_id=user_id, time_window_days=time_window_days)
 
+    def handle_wellbeing_plan(
+        self,
+        user_id: int,
+        user_name: str,
+        planning_request: Optional[Dict[str, Any]] = None,
+    ) -> AgentState:
+        """Executes the Adaptive Planning Agent within the guarded LangGraph workflow."""
+        state: AgentState = {
+            "user_id": user_id,
+            "user_name": user_name,
+            "action_type": "plan",
+            "planning_request": planning_request or {},
+            "messages": [],
+            "priority_override": False,
+        }
+        return self.run_workflow(state)
+
 # Singleton orchestrator instance
 orchestrator = Orchestrator()

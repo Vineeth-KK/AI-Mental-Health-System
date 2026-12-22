@@ -31,14 +31,14 @@
 
   <!-- Consent & Data Completeness Strip -->
   {% set an = intel.analytics %}
-  <div class="col-6 col-md-3">
+  <div class="col-12 col-sm-6 col-lg-3">
     <div class="card p-3 h-100">
       <div class="text-muted small text-uppercase">Days Observed</div>
       <div class="fs-3 fw-bold text-white mt-1">{{ an.days_observed }}</div>
       <div class="small text-secondary">7d completeness: {{ (an.completeness_7d * 100)|int }}%</div>
     </div>
   </div>
-  <div class="col-6 col-md-3">
+  <div class="col-12 col-sm-6 col-lg-3">
     <div class="card p-3 h-100">
       <div class="text-muted small text-uppercase">7-Day Mood / Stress</div>
       <div class="fs-4 fw-bold text-info mt-1">
@@ -47,16 +47,20 @@
       <div class="small text-secondary">Scale: 1–10 (missing days excluded)</div>
     </div>
   </div>
-  <div class="col-6 col-md-3">
+  <div class="col-12 col-sm-6 col-lg-3">
     <div class="card p-3 h-100">
       <div class="text-muted small text-uppercase">Personal Baseline</div>
       <div class="fs-5 fw-bold mt-1 {% if intel.baseline.status == 'ready' %}text-success{% else %}text-warning{% endif %}">
-        {{ 'Active (n ≥ 5d)' if intel.baseline.status == 'ready' else 'Insufficient Data' }}
+        {% if intel.baseline.status == 'ready' %}
+          {{ 'Preliminary (5–13d)' if intel.baseline.baseline_quality == 'preliminary' else 'Established (≥ 14d)' }}
+        {% else %}
+          Insufficient Data
+        {% endif %}
       </div>
       <div class="small text-secondary">Median &amp; MAD robust stats</div>
     </div>
   </div>
-  <div class="col-6 col-md-3">
+  <div class="col-12 col-sm-6 col-lg-3">
     <div class="card p-3 h-100">
       <div class="text-muted small text-uppercase">Optional Analytics Consent</div>
       <div class="fs-5 fw-bold mt-1 {% if intel.consents.wellbeing_analytics %}text-success{% else %}text-warning{% endif %}">

@@ -363,4 +363,98 @@ document.getElementById("saveAlertStatusBtn").addEventListener("click", function
   });
 });
 </script>
+
+<!-- Phase 5: Advanced Counselor Intelligence & HITL Review -->
+<div class="row g-4 mt-2">
+  <div class="col-lg-6">
+    <div class="card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold text-white mb-0"><i class="bi bi-list-check text-warning me-2"></i>Explainable Alert Review Queue</h5>
+        <span class="badge bg-warning bg-opacity-25 text-warning rounded-pill px-2 py-1">Rule-Based Triage</span>
+      </div>
+      {% if prioritized_alerts %}
+      <div class="d-flex flex-column gap-2">
+        {% for pa in prioritized_alerts[:6] %}
+        <div class="p-3 rounded-3" style="background:rgba(255,255,255,0.03); border:1px solid var(--card-border);">
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="fw-semibold text-white">Alert #{{ pa.alert_id }} &bull; User #{{ pa.user_id }}</span>
+            <span class="badge bg-danger bg-opacity-25 text-danger">{{ pa.category|upper }} ({{ pa.status }})</span>
+          </div>
+          <div class="small text-info mt-1">{{ pa.reason }}</div>
+          <div class="small text-secondary">{{ pa.supporting_evidence }}</div>
+          <div class="text-muted" style="font-size:0.72rem;">{{ pa.limitations }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="p-4 text-center text-muted small">No safety alerts in queue.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold text-white mb-0"><i class="bi bi-person-check text-info me-2"></i>Consented Caseload &amp; HITL Reviews</h5>
+        <span class="badge bg-info bg-opacity-25 text-info rounded-pill px-2 py-1">Human Review Required</span>
+      </div>
+      {% if assigned_overview %}
+      <div class="d-flex flex-column gap-2 mb-3">
+        {% for ap in assigned_overview %}
+        <div class="p-2 px-3 rounded-3 d-flex flex-wrap justify-content-between align-items-center gap-2" style="background:rgba(255,255,255,0.03); border:1px solid var(--card-border);">
+          <div>
+            <div class="fw-semibold text-white">{{ ap.username }}</div>
+            <div class="small text-secondary">14d Check-ins: {{ ap.checkin_count_14d }} &bull; Plan: {{ ap.plan_progress_pct if ap.plan_progress_pct is not none else 'None' }}% &bull; Review: {{ ap.latest_review_status }}</div>
+          </div>
+          <button class="btn btn-sm btn-outline-info rounded-pill gen-intel-summary-btn" data-uid="{{ ap.user_id }}">Draft Case Summary</button>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="p-3 text-center text-muted small mb-3">No patients have granted routine counselor access consent.</div>
+      {% endif %}
+
+      {% if authorized_pending_reviews %}
+      <div class="small fw-semibold text-white mb-2">AI-Assisted Drafts Awaiting Human Review</div>
+      {% for rev in authorized_pending_reviews[:4] %}
+      <div class="p-2 px-3 rounded-3 mb-2" style="background:rgba(0,0,0,0.22); border:1px solid var(--card-border);">
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="small text-white">Draft #{{ rev.id }} (User #{{ rev.user_id }})</span>
+          <span class="badge bg-warning bg-opacity-25 text-warning">{{ rev.status }}</span>
+        </div>
+        <div class="d-flex gap-1 mt-2">
+          <button class="btn btn-xs btn-sm btn-outline-success rounded-pill hitl-btn" data-sid="{{ rev.id }}" data-st="approved">Approve</button>
+          <button class="btn btn-xs btn-sm btn-outline-info rounded-pill hitl-btn" data-sid="{{ rev.id }}" data-st="reviewed">Mark Reviewed</button>
+          <button class="btn btn-xs btn-sm btn-outline-danger rounded-pill hitl-btn" data-sid="{{ rev.id }}" data-st="rejected">Reject</button>
+        </div>
+      </div>
+      {% endfor %}
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.gen-intel-summary-btn').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const res = await fetch(`/api/counselor/intelligence/case-summary/${btn.dataset.uid}`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken()},
+      body: JSON.stringify({days: 30})
+    });
+    if (res.ok) window.location.reload();
+  });
+});
+
+document.querySelectorAll('.hitl-btn').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const res = await fetch(`/api/counselor/review/${btn.dataset.sid}`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken()},
+      body: JSON.stringify({review_status: btn.dataset.st, ai_feedback: btn.dataset.st === 'rejected' ? 'needs_correction' : 'accurate'})
+    });
+    if (res.ok) window.location.reload();
+  });
+});
+</script>
 {% endblock %}

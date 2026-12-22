@@ -50,6 +50,8 @@ class AgentState(TypedDict, total=False):
     memory_retrieval_status: Optional[str]
     recommendations: Optional[List[Dict[str, Any]]]
     narrative_synthesis: Optional[Dict[str, Any]]
+    planning_request: Optional[Dict[str, Any]]
+    wellbeing_plan: Optional[Dict[str, Any]]
 
     # Verification, Guardrails, Telemetry & Final Output
     guardrail_flags: List[str]

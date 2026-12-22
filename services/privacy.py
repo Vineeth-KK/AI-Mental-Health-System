@@ -192,10 +192,15 @@ def set_user_consent(user_id: int, scope: str, granted: bool) -> Dict[str, Any]:
         result="success",
         details=f"scope={scope}, status={action_str}, version={CONSENT_VERSION}",
     )
-    if not granted and scope in ("wellbeing_analytics", "journal_analysis", "chat_analysis"):
+    if not granted and scope in ("wellbeing_analytics", "journal_analysis", "chat_analysis", "ai_memory"):
         try:
             from services.intelligence import invalidate_user_insights
             invalidate_user_insights(user_id)
+        except Exception:
+            pass
+        try:
+            from services.planning import invalidate_user_plans
+            invalidate_user_plans(user_id)
         except Exception:
             pass
     return rec.to_dict()
@@ -393,6 +398,11 @@ def delete_user_journal(user_id: int, journal_id: int) -> Tuple[bool, str]:
         invalidate_user_insights(user_id)
     except Exception:
         pass
+    try:
+        from services.planning import invalidate_user_plans
+        invalidate_user_plans(user_id)
+    except Exception:
+        pass
     db.session.commit()
 
     log_audit(
@@ -447,6 +457,11 @@ def delete_user_chat_messages(user_id: int, message_ids: List[int]) -> Tuple[boo
     try:
         from services.intelligence import invalidate_user_insights
         invalidate_user_insights(user_id)
+    except Exception:
+        pass
+    try:
+        from services.planning import invalidate_user_plans
+        invalidate_user_plans(user_id)
     except Exception:
         pass
     db.session.commit()

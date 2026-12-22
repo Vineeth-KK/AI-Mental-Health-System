@@ -152,6 +152,7 @@ def compute_personal_baseline(daily_records: List[Dict[str, Any]], min_days: int
 
     return {
         "status": "ready" if metrics else "insufficient_data",
+        "baseline_quality": "established" if len(daily_records) >= 14 else ("preliminary" if metrics else "insufficient"),
         "days_available": len(daily_records),
         "min_days_required": min_days,
         "metrics": metrics,

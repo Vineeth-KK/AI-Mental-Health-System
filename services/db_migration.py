@@ -21,6 +21,7 @@ def run_additive_migrations(app):
             import models.memory  # noqa: F401
             import models.eval  # noqa: F401
             import models.intelligence  # noqa: F401
+            import models.planning  # noqa: F401
             db.create_all()
 
             inspector = inspect(db.engine)

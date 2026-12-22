@@ -49,6 +49,7 @@ ALL_AGENTS = [
     "Recommendation Agent",
     "Conversation Agent",
     "Journal Analysis Agent",
+    "Adaptive Planning Agent",
     "Output Validator",
 ]
 
@@ -94,6 +95,10 @@ def supervisor_classify_intent(state: AgentState) -> Dict[str, Any]:
     if action == "journal" or state.get("journal_text"):
         selected = ["Supervisor Agent", "Distress Analysis Agent", "Safety Agent", "Recommendation Agent", "Journal Analysis Agent", "Output Validator"]
         return {"action_type": "journal", "intent": "journal_reflection", "selected_agents": selected}
+
+    if action == "plan":
+        selected = ["Supervisor Agent", "Safety Agent", "Monitoring Agent", "Recommendation Agent", "Adaptive Planning Agent", "Output Validator"]
+        return {"action_type": "plan", "intent": "wellbeing_planning", "selected_agents": selected}
 
     if action == "full_assessment":
         selected = ["Supervisor Agent", "Distress Analysis Agent", "Safety Agent", "Monitoring Agent", "Recommendation Agent", "Output Validator"]
@@ -693,7 +698,53 @@ def route_from_safety(state: AgentState) -> Literal["safety_override", "guardrai
     return "parallel_analysis"
 
 
-def route_after_parallel(state: AgentState) -> Literal["conversation_agent", "journal_agent", "orchestrator_synthesis"]:
+def _timed_planning_node(state: AgentState) -> Dict[str, Any]:
+    from agents.planning_agent import planning_agent_node
+    t0 = time.perf_counter()
+    started = datetime.now(timezone.utc).isoformat()
+    completed = list(state.get("completed_agents") or [])
+    statuses = dict(state.get("agent_statuses") or {})
+    trace = list(state.get("execution_trace") or [])
+    try:
+        res = planning_agent_node(state)
+        completed.append("Adaptive Planning Agent")
+        statuses["Adaptive Planning Agent"] = "completed"
+        plan = res.get("wellbeing_plan") or {}
+        resp = f"Adaptive wellbeing plan v{plan.get('version', 1)} ready with {plan.get('total_count', 0)} optional activities."
+        trace.append({
+            "agent_name": "Adaptive Planning Agent",
+            "execution_order": len(trace) + 1,
+            "started_at": started,
+            "completed_at": datetime.now(timezone.utc).isoformat(),
+            "duration_ms": round((time.perf_counter() - t0) * 1000, 2),
+            "routing_decision": "Selected for explicit wellbeing_planning intent",
+            "status": "completed",
+            "validation_passed": True,
+        })
+        return {
+            "wellbeing_plan": plan,
+            "response": resp,
+            "completed_agents": completed,
+            "agent_statuses": statuses,
+            "execution_trace": trace,
+            "step_count": int(state.get("step_count") or 0) + 1,
+        }
+    except Exception as exc:
+        statuses["Adaptive Planning Agent"] = "failed"
+        trace.append({
+            "agent_name": "Adaptive Planning Agent",
+            "execution_order": len(trace) + 1,
+            "started_at": started,
+            "completed_at": datetime.now(timezone.utc).isoformat(),
+            "duration_ms": round((time.perf_counter() - t0) * 1000, 2),
+            "routing_decision": f"Error: {type(exc).__name__}",
+            "status": "failed",
+            "validation_passed": False,
+        })
+        return {"agent_statuses": statuses, "execution_trace": trace}
+
+
+def route_after_parallel(state: AgentState) -> Literal["conversation_agent", "journal_agent", "planning_agent", "orchestrator_synthesis"]:
     if int(state.get("step_count") or 0) >= int(state.get("max_steps") or 12):
         return "orchestrator_synthesis"
     action = state.get("action_type")
@@ -701,6 +752,8 @@ def route_after_parallel(state: AgentState) -> Literal["conversation_agent", "jo
         return "conversation_agent"
     if action == "journal" or state.get("journal_text"):
         return "journal_agent"
+    if action == "plan":
+        return "planning_agent"
     return "orchestrator_synthesis"
 
 
@@ -714,6 +767,7 @@ def create_mental_health_graph():
     builder.add_node("parallel_analysis", parallel_analysis_node)
     builder.add_node("conversation_agent", _timed_conversation_node)
     builder.add_node("journal_agent", _timed_journal_node)
+    builder.add_node("planning_agent", _timed_planning_node)
     builder.add_node("orchestrator_synthesis", orchestrator_synthesis_node)
     builder.add_node("output_validator", output_validator_node)
 
@@ -738,12 +792,14 @@ def create_mental_health_graph():
         {
             "conversation_agent": "conversation_agent",
             "journal_agent": "journal_agent",
+            "planning_agent": "planning_agent",
             "orchestrator_synthesis": "orchestrator_synthesis",
         },
     )
 
     builder.add_edge("conversation_agent", "output_validator")
     builder.add_edge("journal_agent", "output_validator")
+    builder.add_edge("planning_agent", "output_validator")
     builder.add_edge("orchestrator_synthesis", "output_validator")
     builder.add_edge("output_validator", END)
 

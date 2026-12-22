@@ -17,6 +17,12 @@ from agents.monitoring import analyze_trends, fetch_user_checkin_history, fetch_
 from agents.narrative_agent import synthesize_crisis_narrative
 from agents.case_summary_agent import generate_case_summary
 from services.privacy import can_counselor_access_patient, log_audit
+from services.counselor_intel import (
+    prioritize_alerts,
+    get_assigned_patient_overview,
+    generate_explainable_case_summary,
+    submit_human_review,
+)
 
 counselor_bp = Blueprint("counselor", __name__)
 
@@ -83,13 +89,25 @@ def counselor_dashboard():
             "unresolved_alerts": sum(1 for a in p_alerts if getattr(a, "status", "unresolved") != "resolved")
         })
 
+    prioritized_alerts = prioritize_alerts(current_user.id)
+    assigned_overview = get_assigned_patient_overview(current_user.id)
+    pending_reviews = CaseSummary.query.filter(
+        CaseSummary.status.in_(["draft", "awaiting_review"])
+    ).order_by(CaseSummary.created_at.desc()).limit(10).all()
+    authorized_pending_reviews = [
+        r.to_dict() for r in pending_reviews if can_counselor_access_patient(current_user.id, r.user_id)
+    ]
+
     return render_template(
         "counselor/dashboard.html",
         alerts=alerts,
         patient_summaries=patient_summaries,
         unresolved_count=unresolved_count,
         in_review_count=in_review_count,
-        resolved_count=resolved_count
+        resolved_count=resolved_count,
+        prioritized_alerts=prioritized_alerts,
+        assigned_overview=assigned_overview,
+        authorized_pending_reviews=authorized_pending_reviews,
     )
 
 
@@ -328,3 +346,45 @@ def api_get_narrative_synthesis(user_id):
         result="success",
     )
     return jsonify(synthesis), 200
+
+
+@counselor_bp.route("/api/counselor/intelligence/overview", methods=["GET"])
+@login_required
+@counselor_required
+def api_counselor_intel_overview():
+    """Returns conservative prioritised alert queue and authorised assigned-user overview."""
+    return jsonify({
+        "prioritized_alerts": prioritize_alerts(current_user.id),
+        "assigned_patients": get_assigned_patient_overview(current_user.id),
+    }), 200
+
+
+@counselor_bp.route("/api/counselor/intelligence/case-summary/<int:user_id>", methods=["POST"])
+@login_required
+@counselor_required
+def api_counselor_explainable_summary(user_id):
+    """Generates an AI-assisted explainable case summary draft awaiting human review."""
+    days = max(7, min((request.get_json() or {}).get("days", 30), 90))
+    res = generate_explainable_case_summary(patient_id=user_id, counselor_id=current_user.id, days=days)
+    if "error" in res:
+        return jsonify(res), 403
+    return jsonify(res), 201
+
+
+@counselor_bp.route("/api/counselor/review/<int:summary_id>", methods=["POST"])
+@login_required
+@counselor_required
+def api_counselor_hitl_review(summary_id):
+    """Human-in-the-loop review, correction, approval, or rejection of an AI-assisted summary."""
+    data = request.get_json() or {}
+    res = submit_human_review(
+        summary_id=summary_id,
+        counselor_id=current_user.id,
+        review_status=str(data.get("review_status", "")).strip().lower(),
+        counselor_notes=data.get("counselor_notes"),
+        ai_feedback=data.get("ai_feedback"),
+        revised_content=data.get("revised_content"),
+    )
+    if "error" in res:
+        return jsonify({"error": res["error"]}), res.get("code", 400)
+    return jsonify(res), 200

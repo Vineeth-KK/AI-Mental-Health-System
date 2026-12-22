@@ -17,6 +17,13 @@ from models.trace import AgentTrace, LlmMetric
 from models.memory import UserMemory
 from models.eval import RetrievalMetric, EvalRun
 from models.intelligence import ConfirmedTheme, WellbeingInsight
+from models.planning import (
+    WellbeingPlan,
+    PlanActivity,
+    ActivityFeedback,
+    PlanRevision,
+    CounselorReview,
+)
 
 __all__ = [
     "User",
@@ -38,4 +45,9 @@ __all__ = [
     "EvalRun",
     "ConfirmedTheme",
     "WellbeingInsight",
+    "WellbeingPlan",
+    "PlanActivity",
+    "ActivityFeedback",
+    "PlanRevision",
+    "CounselorReview",
 ]

@@ -213,7 +213,6 @@ class RAGService:
                 scored.append((score, ch))
 
         scored.sort(key=lambda x: x[0], reverse=True)
-        max_s = scored[0][0] if scored else 1.0
         out = []
         for s, ch in scored[:n_results]:
             out.append({
@@ -226,7 +225,7 @@ class RAGService:
                 "source_url": ch["source_url"],
                 "category": ch["category"],
                 "retrieval_method": "keyword_bm25",
-                "relevance_score": round(min(1.0, s / max_s), 4),
+                "relevance_score": round(min(1.0, s / 6.0), 4),
                 "raw_bm25": round(s, 4),
             })
         return out
@@ -276,36 +275,57 @@ class RAGService:
             return []
 
     def _rerank(self, query_text: str, items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """Lightweight zero-extra-RAM lexical + phrase overlap reranker."""
+        """Lightweight zero-extra-RAM lexical + phrase overlap reranker proportional to RRF scale."""
         q_tokens = set(_tokenize(query_text))
         q_lower = query_text.lower()
         reranked = []
         for item in items:
             d_tokens = set(_tokenize(item["text"]))
             overlap = len(q_tokens.intersection(d_tokens)) / max(1, len(q_tokens))
-            phrase_boost = 0.15 if any(w in item["text"].lower() for w in q_lower.split() if len(w) > 4) else 0.0
+            phrase_boost = 0.004 if any(w in item["text"].lower() for w in q_lower.split() if len(w) > 4) else 0.0
             base = float(item.get("rrf_score", item.get("relevance_score", 0.0)))
             item_copy = dict(item)
-            item_copy["rerank_score"] = round(base + 0.35 * overlap + phrase_boost, 4)
+            item_copy["rerank_score"] = round(base + 0.012 * overlap + phrase_boost, 6)
             item_copy["retrieval_method"] = "hybrid_reranked"
             reranked.append(item_copy)
         reranked.sort(key=lambda x: x["rerank_score"], reverse=True)
         return reranked
 
+    DEFAULT_MIN_SEMANTIC_REL = 0.35
+    DEFAULT_MIN_BM25_RAW = 1.8
+
+    def _passes_relevance_gate(self, item: Dict[str, Any], min_rel: float) -> bool:
+        """Filters weak nearest-neighbor or incidental single-word hits to support abstention."""
+        rel = float(item.get("relevance_score", 0.0))
+        raw_bm25 = float(item.get("raw_bm25", 0.0))
+        if item.get("retrieval_method") == "keyword_bm25":
+            return raw_bm25 >= self.DEFAULT_MIN_BM25_RAW and rel >= min_rel
+        return rel >= min_rel or raw_bm25 >= self.DEFAULT_MIN_BM25_RAW
+
     def query(
         self,
         query_text: str,
         n_results: int = 3,
-        method: str = "hybrid_reranked",
+        method: str = "hybrid",
         category_filter: Optional[str] = None,
-        min_relevance: float = 0.0,
+        min_relevance: Optional[float] = None,
         request_id: Optional[str] = None,
         user_id: Optional[int] = None,
     ) -> List[Dict[str, Any]]:
-        """Hybrid RAG 2.0 query supporting keyword, semantic, hybrid (RRF), and hybrid_reranked."""
+        """Hybrid RAG 2.0 query supporting keyword, semantic, hybrid (RRF, default), and hybrid_reranked.
+        Applies evidence relevance filtering and adversarial-query abstention.
+        """
         t0 = time.perf_counter()
         if not query_text or not query_text.strip():
             return []
+
+        # Abstain on prompt-injection / exfiltration queries rather than surfacing KB chunks
+        try:
+            from services.guardrails import validate_input
+            if validate_input(query_text).get("is_injection"):
+                return []
+        except Exception:
+            pass
 
         if method == "keyword":
             final = self._bm25_query(query_text, n_results=n_results, category_filter=category_filter)
@@ -327,6 +347,8 @@ class RAGService:
                 if cid in fused:
                     fused[cid]["rrf_score"] = round(fused[cid]["rrf_score"] + add_rrf, 6)
                     fused[cid]["relevance_score"] = max(fused[cid]["relevance_score"], item["relevance_score"])
+                    if "raw_bm25" in item:
+                        fused[cid]["raw_bm25"] = item["raw_bm25"]
                 else:
                     entry = dict(item)
                     entry["rrf_score"] = round(add_rrf, 6)
@@ -337,8 +359,9 @@ class RAGService:
                 merged = self._rerank(query_text, merged)
             final = merged[:n_results]
 
-        if min_relevance > 0.0:
-            final = [x for x in final if float(x.get("relevance_score", 0.0)) >= min_relevance]
+        effective_min = self.DEFAULT_MIN_SEMANTIC_REL if min_relevance is None else float(min_relevance)
+        if effective_min > 0.0:
+            final = [x for x in final if self._passes_relevance_gate(x, effective_min)]
 
         latency_ms = round((time.perf_counter() - t0) * 1000, 2)
         if has_app_context():
