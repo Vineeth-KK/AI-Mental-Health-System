@@ -11,7 +11,7 @@ import time
 import tempfile
 import unicodedata
 import logging
-from typing import Dict, Any, Optional, Tuple
+from typing import Dict, Any, Optional, Tuple, List
 
 logger = logging.getLogger(__name__)
 
@@ -21,16 +21,63 @@ SUPPORTED_LANGUAGES = {
     "hi": {"label": "Hindi (हिन्दी)", "bcp47": "hi-IN", "support_level": "experimental"},
 }
 
+MANGLISH_MARKERS = {
+    "njan", "ente", "enikku", "manassu", "vishamam", "urangunnilla", "urangunnila", "urakkam", "pareeksha",
+    "aanu", "alla", "illa", "valare", "pedi", "ottappedal", "santhosham", "sugham",
+    "entha", "enthu", "cheyyam", "cheyyan", "ariyaam", "ariyilla", "pakshe", "nannayi",
+    "kure", "koode", "thonnunnu", "thonnunnilla", "mathi", "sahayam", "jeevikkan",
+    "marikkanam", "chavanam", "kshama", "neram", "ravile", "raathri",
+}
+
+HINGLISH_MARKERS = {
+    "mujhe", "mera", "meri", "mere", "bahut", "bohot", "neend", "nahi", "nahin",
+    "aa rahi", "raha", "rahi", "hoon", "hu", "hai", "hain", "kya", "karu", "karoon",
+    "pareshan", "udaas", "ghabrahat", "akela", "akelapan", "padhai", "samajh", "mann",
+    "dil", "thak", "thakan", "thakawat", "dost", "parivar", "madad", "jeena", "marna", "khush",
+    "dard", "chinta", "soch", "lagta", "lagti", "kaise", "kyun", "kuch", "sab",
+}
+
+MULTILINGUAL_RAG_CONCEPTS: List[Tuple[Tuple[str, ...], str]] = [
+    (("ഉറക്ക", "ഉറങ്ങ", "urakkam", "urangunnilla", "नींद", "neend", "so nahi"), "sleep hygiene insomnia bedtime wind down"),
+    (("ഉത്കണ്ഠ", "ഭയം", "pedi", "चिंता", "घबराहट", "ghabrahat", "chinta", "panic", "tension"), "anxiety management calming breath grounding"),
+    (("സമ്മർദ്ദം", "തളർച്ച", "സമ്മർദം", "तनाव", "दबाव", "परेशान", "pareshan", "thakawat", "overwhelm"), "stress reduction progressive muscle relaxation"),
+    (("പരീക്ഷ", "പഠനം", "pareeksha", "परीक्षा", "पढ़ाई", "padhai"), "exam academic stress focus breathing"),
+    (("ഒറ്റപ്പെടൽ", "ഏകാന്തത", "ottappedal", "അകലം", "अकेलापन", "अकेला", "akela", "akelapan"), "social connection overcoming loneliness isolation"),
+    (("വിഷമം", "സങ്കടം", "vishamam", "उदास", "दुख", "udaas", "sad"), "emotional regulation mood support self compassion"),
+    (("ആത്മഹത്യ", "മരിക്കണം", "aathmahathya", "marikkanam", "आत्महत्या", "मरना", "marna", "khudkushi"), "crisis emergency support helpline"),
+]
+
 ALLOWED_AUDIO_EXTENSIONS = {"wav", "webm", "ogg", "mp3", "m4a"}
 MAX_AUDIO_BYTES = 10 * 1024 * 1024  # 10 MB
 MAX_DURATION_SECONDS = 120.0        # 2 minutes max per utterance
 
 
-def detect_language(text: str) -> Dict[str, Any]:
-    """Unicode-safe language identification for English, Malayalam, Hindi, and mixed-script text."""
+def translate_wellbeing_query_for_rag(query_text: str) -> str:
+    """Maps Malayalam, Hindi, Manglish, and Hinglish wellbeing terms to English KB concepts
+    so English knowledge-base documents are retrieved accurately without losing meaning.
+    """
+    clean = unicodedata.normalize("NFC", str(query_text or "")).strip()
+    if not clean:
+        return ""
+    lowered = clean.lower()
+    matched_concepts: List[str] = []
+    for triggers, eng_phrase in MULTILINGUAL_RAG_CONCEPTS:
+        if any(t in lowered for t in triggers):
+            matched_concepts.append(eng_phrase)
+    if matched_concepts:
+        return f"{clean} {' '.join(matched_concepts)}"
+    return clean
+
+
+def detect_language(text: str, context_messages: Optional[List[Dict[str, str]]] = None) -> Dict[str, Any]:
+    """Context-aware language identification for English, Malayalam, Hindi, Manglish, Hinglish, and mixed-script text."""
     clean = unicodedata.normalize("NFC", str(text or "")).strip()
     if not clean:
-        return {"language": "en", "confidence": 0.0, "is_mixed": False, "script_counts": {}}
+        return {
+            "language": "en", "confidence": 0.0, "is_mixed": False,
+            "script_counts": {}, "script_style": "english", "detected_variant": "en",
+            "clarification_needed": False,
+        }
 
     ml_count = sum(1 for ch in clean if "\u0d00" <= ch <= "\u0d7f")
     hi_count = sum(1 for ch in clean if "\u0900" <= ch <= "\u097f")
@@ -38,26 +85,72 @@ def detect_language(text: str) -> Dict[str, Any]:
     total = ml_count + hi_count + en_count
 
     if total == 0:
-        return {"language": "unsupported", "confidence": 0.0, "is_mixed": False, "script_counts": {}}
+        return {
+            "language": "unsupported", "confidence": 0.0, "is_mixed": False,
+            "script_counts": {}, "script_style": "unknown", "detected_variant": "unsupported",
+            "clarification_needed": True,
+        }
 
     counts = {"ml": ml_count, "hi": hi_count, "en": en_count}
     active_scripts = [k for k, v in counts.items() if v > 0]
     is_mixed = len(active_scripts) > 1 and min(v for v in counts.values() if v > 0) >= 2
 
-    # Prefer Indic script when present in mixed transliterated/code-switched input
+    tokens = set(re.findall(r"[a-z]+", clean.lower()))
+    ml_rom_hits = len(tokens.intersection(MANGLISH_MARKERS))
+    hi_rom_hits = len(tokens.intersection(HINGLISH_MARKERS))
+    if "aa rahi" in clean.lower():
+        hi_rom_hits += 2
+
+    # 1. Native Indic script takes priority when present
     if ml_count >= hi_count and ml_count > 0:
         primary = "ml"
+        script_style = "native"
+        variant = "ml_native"
+        conf = round(ml_count / total, 3)
     elif hi_count > ml_count and hi_count > 0:
         primary = "hi"
+        script_style = "native"
+        variant = "hi_native"
+        conf = round(hi_count / total, 3)
+    # 2. Romanised Manglish / Hinglish detection
+    elif ml_rom_hits > hi_rom_hits and ml_rom_hits >= 1:
+        primary = "ml"
+        script_style = "romanised"
+        variant = "ml_romanised"
+        is_mixed = is_mixed or (len(tokens) > ml_rom_hits + 1)
+        conf = round(min(0.95, 0.55 + 0.1 * ml_rom_hits), 3)
+    elif hi_rom_hits > ml_rom_hits and hi_rom_hits >= 1:
+        primary = "hi"
+        script_style = "romanised"
+        variant = "hi_romanised"
+        is_mixed = is_mixed or (len(tokens) > hi_rom_hits + 1)
+        conf = round(min(0.95, 0.55 + 0.1 * hi_rom_hits), 3)
     else:
         primary = "en"
+        script_style = "english"
+        variant = "en"
+        conf = round(en_count / total, 3)
+        # 3. Context fallback for very short follow-ups ("haan", "athe", "pinne", "aur?")
+        if len(tokens) <= 2 and context_messages:
+            for m in reversed(context_messages[:-1]):
+                if m.get("role") == "user" and m.get("content"):
+                    prev = detect_language(m["content"], context_messages=None)
+                    if prev["language"] in ("ml", "hi"):
+                        primary = prev["language"]
+                        script_style = prev["script_style"]
+                        variant = prev["detected_variant"]
+                        conf = 0.6
+                        break
 
-    conf = round(counts[primary] / total, 3)
+    clarification_needed = (len(clean) <= 3 and primary != "en" and conf < 0.6)
     return {
         "language": primary,
         "confidence": conf,
         "is_mixed": is_mixed,
         "script_counts": counts,
+        "script_style": script_style,
+        "detected_variant": variant,
+        "clarification_needed": clarification_needed,
     }
 
 

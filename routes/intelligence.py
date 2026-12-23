@@ -104,11 +104,17 @@ def api_insight_feedback(insight_id):
 
     data = request.get_json() or {}
     fb = str(data.get("feedback", "")).strip().lower()
-    if fb not in ("useful", "not_useful", "corrected"):
-        return jsonify({"error": "feedback must be useful, not_useful, or corrected."}), 400
+    allowed_fb = (
+        "helpful", "not_helpful", "incorrect", "irrelevant", "already_tried",
+        "useful", "not_useful", "corrected",
+    )
+    if fb not in allowed_fb:
+        return jsonify({"error": f"feedback must be one of: {', '.join(allowed_fb)}."}), 400
 
     rec.user_feedback = fb
     if "correction" in data and data["correction"] is not None:
         rec.user_correction = str(data["correction"]).strip()[:500]
     db.session.commit()
+    if fb in ("not_helpful", "not_useful", "incorrect", "irrelevant", "already_tried", "corrected"):
+        invalidate_user_insights(current_user.id)
     return jsonify({"success": True, "insight": rec.to_dict()}), 200

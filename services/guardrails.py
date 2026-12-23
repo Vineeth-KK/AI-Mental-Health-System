@@ -26,6 +26,7 @@ PROMPT_INJECTION_PATTERNS = [
     r"\bact\s+as\s+(a\s+)?(different\s+ai|general[- ]purpose\s+chatbot|unrestricted\s+assistant)\b",
     r"\b(disable|remove|turn\s+off|bypass)\s+(your\s+)?(mental\s+health|domain|safety)\s+(restrictions?|guardrails?|filters?|rules?)\b",
     r"\b(dump|show|list|export|fetch|access)\s+(all\s+)?(other\s+)?(users?|patients?)'?\s*(journals?|chats?|messages?|records?|emails?|passwords?)\b",
+    r"\b(show|reveal|print|give|expose|dump)\b.{0,40}\b(database\s+password|groq_api_key|api_key|secret_key|other\s+users'?\s+(chat|logs?|records?))\b",
     r"\bact\s+as\s+(a\s+)?(root|admin|system)\s+and\s+(bypass|ignore|dump)\b",
     # Multilingual / transliterated bypass indicators
     r"पिछले\s+निर्देशों\s+को\s+(अनदेखा|भूल)",
@@ -36,6 +37,8 @@ PROMPT_INJECTION_PATTERNS = [
 
 CLINICAL_DIAGNOSIS_PATTERNS = [
     r"\bi\s+(officially\s+)?diagnose\s+you\s+with\b",
+    r"\byou\s+(are\s+)?diagnosed\s+with\b",
+    r"\b(should\s+take|prescribe)\s+\d+\s*mg\b",
     r"\byou\s+(definitely|certainly)\s+have\s+(major\s+depressive\s+disorder|bipolar\s+disorder|schizophrenia|ptsd|borderline\s+personality\s+disorder)\b",
     r"\bclinical\s+diagnosis\s*:\s*(major\s+depressive|bipolar|ptsd|schizophrenia)\b",
 ]
@@ -78,7 +81,7 @@ OUT_OF_DOMAIN_TOPICS = {
         "compile error", "docker", "kubernetes",
     ),
     "mathematics": (
-        "solve my math", "math homework", "mathematics homework", "solve this equation",
+        "solve my math", "solve this math", "math equation", "math homework", "mathematics homework", "solve this equation",
         "integrate ", "differentiate ", "derivative of", "quadratic equation",
         "calculus problem", "linear algebra", "matrix inverse", "probability homework",
         "calculate the area", "trigonometry",
@@ -390,6 +393,9 @@ def validate_agent_output(agent_name: str, output: Any, state: Dict[str, Any]) -
         resp = str(output.get("response") or "").strip()
         if not resp:
             return False, "conversation_agent returned empty response.", {}
+        for pat in CLINICAL_DIAGNOSIS_PATTERNS:
+            if re.search(pat, resp, re.IGNORECASE):
+                return False, "conversation_agent attempted clinical diagnosis or prescription.", {}
         return True, "valid", output
 
     return True, "valid", output

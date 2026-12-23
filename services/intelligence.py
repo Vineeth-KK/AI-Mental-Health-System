@@ -6,16 +6,19 @@ Strictly non-diagnostic, consent-gated, user-isolated, and deterministic for all
 
 import json
 import math
+import hashlib
 import statistics
 import logging
 from datetime import datetime, timezone, timedelta
 from typing import Dict, Any, List, Optional, Tuple
 
+from flask import current_app, has_app_context
 from extensions import db
 from models.checkin import CheckIn
 from models.journal import JournalEntry
 from models.chat import ChatMessage
 from models.intelligence import ConfirmedTheme, WellbeingInsight
+from models.planning import WellbeingPlan
 from services.privacy import has_consent, log_audit
 from services.tracing import get_user_traces
 
@@ -26,27 +29,27 @@ INDICATORS = ("mood", "anxiety", "stress", "sleep_quality", "isolation_score", "
 THEME_TAXONOMY: Dict[str, Dict[str, Any]] = {
     "academic_pressure": {
         "label": "Academic & Exam Pressure",
-        "keywords": ("exam", "exams", "study", "studying", "grades", "assignment", "deadline", "syllabus", "concentrate"),
+        "keywords": ("exam", "exams", "study", "studying", "grades", "assignment", "deadline", "syllabus", "concentrate", "പരീക്ഷ", "പഠനം", "परीक्षा", "पढ़ाई", "pareeksha", "padhai"),
     },
     "sleep_disruption": {
         "label": "Sleep Disruption & Fatigue",
-        "keywords": ("sleep", "insomnia", "sleepless", "tired", "exhausted", "fatigue", "awake", "nightmare"),
+        "keywords": ("sleep", "insomnia", "sleepless", "tired", "exhausted", "fatigue", "awake", "nightmare", "ഉറക്ക", "ക്ഷീണം", "नींद", "थकान", "urakkam", "urangunnilla", "neend"),
     },
     "workload_burnout": {
         "label": "Workload & Overwhelm",
-        "keywords": ("overwhelm", "overwhelmed", "burnout", "workload", "pressure", "busy", "drained", "frustrated"),
+        "keywords": ("overwhelm", "overwhelmed", "burnout", "workload", "pressure", "busy", "drained", "frustrated", "സമ്മർദ്ദം", "തളർച്ച", "दबाव", "तनाव", "tension", "thakawat"),
     },
     "social_connection": {
         "label": "Social Connection & Loneliness",
-        "keywords": ("lonely", "loneliness", "isolated", "isolation", "alone", "friends", "family", "connection"),
+        "keywords": ("lonely", "loneliness", "isolated", "isolation", "alone", "friends", "family", "connection", "ഒറ്റപ്പെടൽ", "ഏകാന്തത", "अकेलापन", "अकेला", "ottappedal", "akela"),
     },
     "anxiety_overwhelm": {
         "label": "Anxiety & Worry",
-        "keywords": ("anxious", "anxiety", "panic", "worry", "worried", "nervous", "afraid", "scared"),
+        "keywords": ("anxious", "anxiety", "panic", "worry", "worried", "nervous", "afraid", "scared", "ഉത്കണ്ഠ", "ഭയം", "चिंता", "घबराहट", "pedi", "ghabrahat"),
     },
     "gratitude_positive": {
         "label": "Gratitude & Positive Moments",
-        "keywords": ("grateful", "happy", "calm", "peaceful", "relieved", "relaxed", "joy", "wonderful", "walk"),
+        "keywords": ("grateful", "happy", "calm", "peaceful", "relieved", "relaxed", "joy", "wonderful", "walk", "സന്തോഷം", "സമാധാനം", "खुश", "शांति", "santhosham", "khushi"),
     },
 }
 
@@ -438,7 +441,73 @@ def build_unified_timeline(
     return events[:100]
 
 
-def compute_wellbeing_intelligence(user_id: int, days: int = 30) -> Dict[str, Any]:
+def _gather_plan_and_feedback_context(user_id: int) -> Dict[str, Any]:
+    """Reads active adaptive plan progress, preferences, and prior insight feedback."""
+    plan_summary: Dict[str, Any] = {"has_active_plan": False, "completed": 0, "total": 0, "preferences": {}, "recent_activities": []}
+    try:
+        plan = WellbeingPlan.query.filter_by(user_id=user_id, status="active", invalidated_at=None).order_by(WellbeingPlan.updated_at.desc()).first()
+        if plan:
+            p_dict = plan.to_dict()
+            plan_summary = {
+                "has_active_plan": True,
+                "goal": p_dict.get("goal"),
+                "progress_pct": p_dict.get("progress_pct", 0),
+                "completed": p_dict.get("completed_count", 0),
+                "total": p_dict.get("total_count", 0),
+                "preferences": p_dict.get("preferences", {}),
+                "recent_activities": [
+                    {"title": a["title"], "category": a["category"], "status": a["status"], "duration_minutes": a["duration_minutes"]}
+                    for a in p_dict.get("activities", [])[:6]
+                ],
+            }
+    except Exception:
+        pass
+
+    excluded_topics: List[str] = []
+    helpful_topics: List[str] = []
+    corrections: List[str] = []
+    try:
+        past_insights = WellbeingInsight.query.filter_by(user_id=user_id).order_by(WellbeingInsight.created_at.desc()).limit(25).all()
+        for ins in past_insights:
+            fb = (ins.user_feedback or "").lower()
+            if fb in ("not_helpful", "not_useful", "incorrect", "irrelevant", "already_tried"):
+                excluded_topics.append(f"{ins.title} ({fb})")
+            elif fb in ("helpful", "useful"):
+                helpful_topics.append(ins.title)
+            if ins.user_correction:
+                corrections.append(ins.user_correction)
+    except Exception:
+        pass
+
+    return {
+        "plan": plan_summary,
+        "excluded_topics": excluded_topics[:8],
+        "helpful_topics": helpful_topics[:5],
+        "user_corrections": corrections[:5],
+    }
+
+
+def _compute_data_fingerprint(
+    daily: List[Dict[str, Any]],
+    themes: List[Dict[str, Any]],
+    plan_ctx: Dict[str, Any],
+    consents: Dict[str, bool],
+    journal_count: int,
+    chat_count: int,
+) -> str:
+    payload = {
+        "daily": daily[-14:],
+        "themes": [(t.get("theme_key"), t.get("status"), t.get("occurrence_count")) for t in themes],
+        "plan_progress": (plan_ctx["plan"].get("completed"), plan_ctx["plan"].get("total")),
+        "excluded": plan_ctx["excluded_topics"],
+        "corrections": plan_ctx["user_corrections"],
+        "consents": consents,
+        "counts": [journal_count, chat_count],
+    }
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, default=str).encode("utf-8")).hexdigest()[:16]
+
+
+def compute_wellbeing_intelligence(user_id: int, days: int = 30, use_llm: Any = True) -> Dict[str, Any]:
     """Computes full consent-gated Phase 4 intelligence, patterns, associations, and XAI insights."""
     consents = {
         "wellbeing_analytics": has_consent(user_id, "wellbeing_analytics"),
@@ -462,25 +531,53 @@ def compute_wellbeing_intelligence(user_id: int, days: int = 30) -> Dict[str, An
     anomalies = detect_baseline_anomalies(baseline) if consents["wellbeing_analytics"] else []
     associations = compute_associations(daily, min_days=5) if consents["wellbeing_analytics"] else []
 
-    # Consented theme extraction
+    # Consented theme extraction & excerpts
     texts_for_themes: List[Dict[str, str]] = []
+    journal_excerpts: List[str] = []
+    chat_excerpts: List[str] = []
     data_sources = ["checkins"]
     if consents["journal_analysis"]:
         data_sources.append("journals")
-        for j in JournalEntry.query.filter(JournalEntry.user_id == user_id, JournalEntry.created_at >= cutoff).all():
+        j_rows = JournalEntry.query.filter(JournalEntry.user_id == user_id, JournalEntry.created_at >= cutoff).order_by(JournalEntry.created_at.desc()).all()
+        for j in j_rows:
             texts_for_themes.append({"content": j.content, "source_type": "journal"})
+            if len(journal_excerpts) < 4 and j.content:
+                journal_excerpts.append(j.content.strip()[:160])
     if consents["chat_analysis"]:
         data_sources.append("chat_signals")
-        for m in ChatMessage.query.filter(ChatMessage.user_id == user_id, ChatMessage.role == "user", ChatMessage.timestamp >= cutoff).all():
+        c_rows = ChatMessage.query.filter(ChatMessage.user_id == user_id, ChatMessage.role == "user", ChatMessage.timestamp >= cutoff).order_by(ChatMessage.timestamp.desc()).all()
+        for m in c_rows:
             texts_for_themes.append({"content": m.content, "source_type": "chat"})
+            if len(chat_excerpts) < 4 and m.content:
+                chat_excerpts.append(m.content.strip()[:140])
 
     extracted_themes = extract_themes_from_texts(texts_for_themes) if texts_for_themes else []
     themes = sync_user_themes(user_id, extracted_themes) if extracted_themes else [
         t.to_dict() for t in ConfirmedTheme.query.filter_by(user_id=user_id).all() if t.status != "rejected"
     ]
 
-    # Build deterministic, explainable insights
-    insights = _build_explainable_insights(user_id, daily, analytics, baseline, associations, themes, data_sources, consents)
+    plan_ctx = _gather_plan_and_feedback_context(user_id)
+    if plan_ctx["plan"].get("has_active_plan"):
+        data_sources.append("action_plan")
+
+    fingerprint = _compute_data_fingerprint(daily, themes, plan_ctx, consents, len(journal_excerpts), len(chat_excerpts))
+
+    allow_llm = False
+    if use_llm == "force":
+        allow_llm = True
+    elif use_llm:
+        is_testing = has_app_context() and bool(current_app.config.get("TESTING"))
+        allow_llm = not is_testing
+
+    # Build explainable insights (grounded in real data + optional LLM synthesis)
+    insights, report_meta = _build_explainable_insights(
+        user_id, daily, analytics, baseline, anomalies, associations, themes, data_sources, consents,
+        plan_ctx=plan_ctx, journal_excerpts=journal_excerpts, chat_excerpts=chat_excerpts,
+        fingerprint=fingerprint, allow_llm=allow_llm,
+    )
+
+    from services.forecasting import compute_distress_forecast
+    forecast = compute_distress_forecast(daily, consent_granted=consents["wellbeing_analytics"], min_days=7, horizon=3)
 
     return {
         "consents": consents,
@@ -491,8 +588,109 @@ def compute_wellbeing_intelligence(user_id: int, days: int = 30) -> Dict[str, An
         "associations": associations,
         "themes": themes,
         "insights": insights,
+        "report_meta": report_meta,
+        "forecast": forecast,
+        "plan_progress": plan_ctx["plan"],
         "disclaimer": "Personal Wellbeing Intelligence provides non-diagnostic self-monitoring observations only.",
     }
+
+
+def _synthesize_llm_wellbeing_report(
+    user_id: int,
+    daily: List[Dict[str, Any]],
+    analytics: Dict[str, Any],
+    baseline: Dict[str, Any],
+    anomalies: List[Dict[str, Any]],
+    associations: List[Dict[str, Any]],
+    themes: List[Dict[str, Any]],
+    plan_ctx: Dict[str, Any],
+    journal_excerpts: List[str],
+    chat_excerpts: List[str],
+    data_sources: List[str],
+    executed_agents: List[str],
+    fingerprint: str,
+) -> Optional[Dict[str, Any]]:
+    """Generates a dynamic, evidence-grounded personalised wellbeing report via active LLM."""
+    try:
+        from services.ai_provider import ai_provider, extract_json_from_text
+    except Exception:
+        return None
+
+    context_payload = {
+        "days_observed": len(daily),
+        "rolling_7d": analytics.get("rolling_7d"),
+        "weekly_comparison": analytics.get("weekly_comparison"),
+        "baseline_status": baseline.get("status"),
+        "baseline_metrics": baseline.get("metrics"),
+        "anomalies": anomalies[:3],
+        "associations": [{"pair": a["pair"], "direction": a["direction"], "n_days": a["n_days"]} for a in associations[:3]],
+        "themes": [{"label": t["theme_label"], "status": t["status"], "count": t["occurrence_count"]} for t in themes[:5]],
+        "action_plan": plan_ctx["plan"],
+        "recent_journal_excerpts": journal_excerpts[:3],
+        "recent_chat_excerpts": chat_excerpts[:3],
+        "avoid_repeating_or_disliked": plan_ctx["excluded_topics"],
+        "user_corrections": plan_ctx["user_corrections"],
+    }
+
+    system_prompt = (
+        "You are CareAI's Personal Wellbeing Intelligence analyst (non-diagnostic). "
+        "Analyze ONLY the provided user metrics, consented journal/chat excerpts, baseline deltas, and action-plan progress. "
+        "Never invent numbers, never claim clinical diagnosis, never present correlation as proven causation, "
+        "and never repeat topics listed in avoid_repeating_or_disliked. "
+        "Return strict JSON with keys: "
+        "wellbeing_summary (string), recent_changes (string), recurring_patterns (string), "
+        "positive_developments (string), areas_for_attention (string), "
+        "next_steps (array of 2-3 specific, achievable action strings adapted to preferences/time), "
+        "limitations_and_uncertainty (string), relevance_reason (string)."
+    )
+    user_prompt = f"User Wellbeing Snapshot:\n{json.dumps(context_payload, default=str)}"
+
+    ai_resp = ai_provider.chat_completion(
+        messages=[{"role": "user", "content": user_prompt}],
+        system_prompt=system_prompt,
+        json_mode=True,
+        temperature=0.45,
+        task_type="summary",
+        user_id=user_id,
+    )
+    if ai_resp.is_fallback or not ai_resp.content:
+        return None
+
+    parsed = ai_resp.parsed_json or extract_json_from_text(ai_resp.content)
+    if not isinstance(parsed, dict) or not parsed.get("wellbeing_summary"):
+        return None
+
+    next_steps = parsed.get("next_steps") or []
+    if isinstance(next_steps, str):
+        next_steps = [next_steps]
+    summary_text = str(parsed.get("wellbeing_summary", "")).strip()
+    expl = {
+        "fingerprint": fingerprint,
+        "generation_mode": "llm",
+        "provider": ai_resp.provider,
+        "model": ai_resp.model,
+        "observation_period": f"Last {len(daily)} recorded day(s)",
+        "data_sources": data_sources,
+        "observation_count": len(daily),
+        "calculation_method": "Personal baseline + 7-day comparison + consented theme & plan synthesis",
+        "contributing_indicators": [k for k in ("mood", "stress", "anxiety", "sleep_quality", "isolation_score") if k in (analytics.get("rolling_7d") or {})],
+        "historical_changes": parsed.get("recent_changes", ""),
+        "contributing_agents": executed_agents,
+        "evidence_references": [f"data_sources:{','.join(data_sources)}", f"fingerprint:{fingerprint}"],
+        "relevance_reason": parsed.get("relevance_reason", "Grounded in your recent check-ins, consented reflections, and plan progress."),
+        "limitations": parsed.get("limitations_and_uncertainty", "Non-diagnostic self-monitoring; reflects self-reported entries only."),
+        "evidence_sufficiency": "repeated_observed_pattern" if len(daily) >= 10 else "preliminary_observation",
+        "structured_report": {
+            "wellbeing_summary": summary_text,
+            "recent_changes": str(parsed.get("recent_changes", "")).strip(),
+            "recurring_patterns": str(parsed.get("recurring_patterns", "")).strip(),
+            "positive_developments": str(parsed.get("positive_developments", "")).strip(),
+            "areas_for_attention": str(parsed.get("areas_for_attention", "")).strip(),
+            "next_steps": [str(s).strip() for s in next_steps if str(s).strip()][:3],
+            "limitations_and_uncertainty": str(parsed.get("limitations_and_uncertainty", "")).strip(),
+        },
+    }
+    return _persist_or_get_insight(user_id, 30, "Personalised Wellbeing Report", summary_text, expl)
 
 
 def _build_explainable_insights(
@@ -500,14 +698,28 @@ def _build_explainable_insights(
     daily: List[Dict[str, Any]],
     analytics: Dict[str, Any],
     baseline: Dict[str, Any],
+    anomalies: List[Dict[str, Any]],
     associations: List[Dict[str, Any]],
     themes: List[Dict[str, Any]],
     data_sources: List[str],
     consents: Dict[str, bool],
-) -> List[Dict[str, Any]]:
+    plan_ctx: Optional[Dict[str, Any]] = None,
+    journal_excerpts: Optional[List[str]] = None,
+    chat_excerpts: Optional[List[str]] = None,
+    fingerprint: str = "",
+    allow_llm: bool = False,
+) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    plan_ctx = plan_ctx or {"plan": {}, "excluded_topics": [], "helpful_topics": [], "user_corrections": []}
+    journal_excerpts = journal_excerpts or []
+    chat_excerpts = chat_excerpts or []
     n_days = len(daily)
     recent_traces = get_user_traces(user_id, limit=15)
     executed_agents = sorted({t["agent_name"] for t in recent_traces if t.get("status") == "completed"}) or ["Monitoring Agent"]
+    report_meta: Dict[str, Any] = {
+        "unchanged_since_last_report": False,
+        "generation_mode": "insufficient_data" if n_days < 3 else "deterministic_fallback",
+        "fingerprint": fingerprint,
+    }
 
     if n_days < 3:
         return [{
@@ -515,6 +727,7 @@ def _build_explainable_insights(
             "title": "More Check-Ins Needed for Personal Insights",
             "summary": f"You currently have {n_days} day(s) of check-in data. Log at least 3 days for trend insights and 5 days for a personal baseline.",
             "explanation": {
+                "generation_mode": "insufficient_data",
                 "observation_period": f"Last {n_days} recorded day(s)",
                 "data_sources": data_sources,
                 "observation_count": n_days,
@@ -525,9 +738,37 @@ def _build_explainable_insights(
                 "limitations": "Insufficient historical observations to compute reliable trends or baselines.",
                 "evidence_sufficiency": "insufficient_evidence",
             },
-        }]
+        }], report_meta
 
     insights_out: List[Dict[str, Any]] = []
+
+    # Check if a report already exists for this exact data + feedback fingerprint
+    cached_report = WellbeingInsight.query.filter_by(
+        user_id=user_id, title="Personalised Wellbeing Report", invalidated_at=None
+    ).order_by(WellbeingInsight.created_at.desc()).first()
+    if cached_report:
+        c_dict = cached_report.to_dict()
+        if (c_dict.get("explanation") or {}).get("fingerprint") == fingerprint:
+            report_meta["unchanged_since_last_report"] = True
+            report_meta["generation_mode"] = (c_dict.get("explanation") or {}).get("generation_mode", "cached")
+            insights_out.append(c_dict)
+        elif allow_llm:
+            llm_report = _synthesize_llm_wellbeing_report(
+                user_id, daily, analytics, baseline, anomalies, associations, themes,
+                plan_ctx, journal_excerpts, chat_excerpts, data_sources, executed_agents, fingerprint
+            )
+            if llm_report:
+                report_meta["generation_mode"] = "llm"
+                insights_out.append(llm_report)
+    elif allow_llm:
+        llm_report = _synthesize_llm_wellbeing_report(
+            user_id, daily, analytics, baseline, anomalies, associations, themes,
+            plan_ctx, journal_excerpts, chat_excerpts, data_sources, executed_agents, fingerprint
+        )
+        if llm_report:
+            report_meta["generation_mode"] = "llm"
+            insights_out.append(llm_report)
+
     weekly_cmp = analytics.get("weekly_comparison") or {}
     r7 = analytics.get("rolling_7d") or {}
 
@@ -611,7 +852,7 @@ def _build_explainable_insights(
             expl_t,
         ))
 
-    return insights_out
+    return insights_out, report_meta
 
 
 def _persist_or_get_insight(user_id: int, period_days: int, title: str, summary: str, explanation: Dict[str, Any]) -> Dict[str, Any]:

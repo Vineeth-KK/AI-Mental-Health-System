@@ -541,6 +541,7 @@ class AIProviderService:
             "model": model,
             "messages": formatted_messages,
             "stream": False,
+            "keep_alive": "15m",
             "options": {
                 "temperature": max(0.0, min(temperature, 1.0)),
                 "top_p": 0.9,

@@ -86,6 +86,7 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
           <div class="d-flex flex-wrap align-items-center gap-2">
             <select id="voiceLangSelect" aria-label="Conversation language" class="form-select form-select-sm" style="width: auto;">
+              <option value="auto" selected>Auto-detect (EN / ML / HI)</option>
               <option value="en">English (en-US)</option>
               <option value="ml">Malayalam – Experimental (ml-IN)</option>
               <option value="hi">Hindi – Experimental (hi-IN)</option>
@@ -262,7 +263,7 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 
-function appendMessage(role, text, isSafetyOverride = false, isNotice = false, ragContext = null, memoryRefs = null) {
+function appendMessage(role, text, isSafetyOverride = false, isNotice = false, ragContext = null, memoryRefs = null, messageId = null) {
   const row = document.createElement("div");
 
   if (role === "user") {
@@ -319,6 +320,26 @@ function appendMessage(role, text, isSafetyOverride = false, isNotice = false, r
       </button><div class="collapse mt-2" id="${uid}">${inner}</div>`;
       bubble.appendChild(srcWrap);
     }
+
+    if (messageId) {
+      const fbWrap = document.createElement("div");
+      fbWrap.className = "mt-2 pt-2 border-top d-flex flex-wrap align-items-center gap-2";
+      fbWrap.style.borderColor = "var(--border-subtle)";
+      fbWrap.innerHTML = `
+        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2 py-0 chat-fb-btn" data-id="${messageId}" data-rating="up" title="Helpful response" style="font-size:0.72rem;"><i class="bi bi-hand-thumbs-up"></i></button>
+        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0 chat-fb-btn" data-id="${messageId}" data-rating="down" title="Report issue / not helpful" style="font-size:0.72rem;"><i class="bi bi-hand-thumbs-down"></i></button>
+        <select class="form-select form-select-sm chat-issue-select d-none" data-id="${messageId}" style="width:auto; font-size:0.72rem; padding:0.15rem 1.6rem 0.15rem 0.5rem;">
+          <option value="incorrect">Incorrect</option>
+          <option value="irrelevant">Irrelevant</option>
+          <option value="unhelpful">Unhelpful</option>
+        </select>
+        <input type="text" class="form-control form-control-sm chat-fb-note d-none" data-id="${messageId}" placeholder="Optional feedback..." style="max-width:170px; font-size:0.72rem; padding:0.15rem 0.5rem;">
+        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0 chat-regen-btn" data-id="${messageId}" title="Regenerate response" style="font-size:0.72rem;"><i class="bi bi-arrow-clockwise me-1"></i>Regenerate</button>
+        <span class="small text-muted chat-fb-status" data-id="${messageId}" style="font-size:0.72rem;"></span>
+      `;
+      bubble.appendChild(fbWrap);
+    }
+
     row.appendChild(bubble);
   }
 
@@ -762,14 +783,22 @@ window.CareAIVoice = {
   stopVoiceSession,
 };
 
+function detectReplyLanguageCode(txt) {
+  if (/[\u0d00-\u0d7f]/.test(txt)) return "ml";
+  if (/[\u0900-\u097f]/.test(txt)) return "hi";
+  return "en";
+}
+
 ttsSpeakBtn?.addEventListener("click", async () => {
   if (!lastReplyText || !window.speechSynthesis) return;
+  const selectedLang = voiceLangSelect ? voiceLangSelect.value : "auto";
+  const ttsLang = selectedLang === "auto" ? detectReplyLanguageCode(lastReplyText) : selectedLang;
   const res = await fetch("/api/voice/tts", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
     body: JSON.stringify({
       text: lastReplyText,
-      language: voiceLangSelect.value,
+      language: ttsLang,
       validation_passed: lastReplyValidated,
       speed: parseFloat(ttsSpeedSelect.value || "1.0")
     })
@@ -780,6 +809,13 @@ ttsSpeakBtn?.addEventListener("click", async () => {
   const utt = new SpeechSynthesisUtterance(data.spoken_text);
   utt.lang = data.bcp47;
   utt.rate = data.speed;
+  const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+  const matchedVoice = voices.find(v => (v.lang || "").toLowerCase().startsWith(ttsLang)) || null;
+  if (matchedVoice) {
+    utt.voice = matchedVoice;
+  } else if (ttsLang !== "en") {
+    setVoiceStatus("ready", `Browser has no ${data.bcp47} TTS voice installed; using default voice.`);
+  }
   ttsStopBtn.classList.remove("d-none");
   utt.onend = () => ttsStopBtn.classList.add("d-none");
   window.speechSynthesis.speak(utt);
@@ -834,7 +870,7 @@ chatForm.addEventListener("submit", function (e) {
     const isOverride = data.priority_override === true;
     const isNotice = data.is_fallback === true || data.is_error === true || Boolean(data.error);
 
-    appendMessage("assistant", reply, isOverride, isNotice, data.rag_context, data.memory_references);
+    appendMessage("assistant", reply, isOverride, isNotice, data.rag_context, data.memory_references, data.message_id || null);
     renderAgentActivity(data.agent_activity, data.rag_context);
     lastReplyText = reply;
     lastReplyValidated = !data.error;
@@ -848,6 +884,72 @@ chatForm.addEventListener("submit", function (e) {
     sendBtn.disabled = false;
     appendMessage("assistant", "I am having difficulty connecting to the multi-agent service at this moment. Please try again shortly.");
   });
+});
+
+// Companion response feedback & self-correction regeneration
+chatContainer?.addEventListener("click", async (e) => {
+  const fbBtn = e.target.closest(".chat-fb-btn");
+  if (fbBtn) {
+    const id = Number(fbBtn.dataset.id);
+    const rating = fbBtn.dataset.rating;
+    const bubble = fbBtn.closest(".chat-bubble");
+    const issueSel = bubble?.querySelector(".chat-issue-select");
+    const noteInp = bubble?.querySelector(".chat-fb-note");
+    const statusEl = bubble?.querySelector(".chat-fb-status");
+    if (rating === "down" && issueSel && issueSel.classList.contains("d-none")) {
+      issueSel.classList.remove("d-none");
+      noteInp?.classList.remove("d-none");
+    }
+    const res = await fetch("/api/chat/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+      body: JSON.stringify({
+        message_id: id,
+        rating,
+        issue_type: rating === "down" && issueSel ? issueSel.value : "none",
+        explanation: noteInp ? noteInp.value.trim() : "",
+      }),
+    });
+    if (res.ok && statusEl) {
+      statusEl.textContent = rating === "up" ? "Feedback saved" : "Issue recorded — click Regenerate to retry";
+    }
+    return;
+  }
+
+  const regenBtn = e.target.closest(".chat-regen-btn");
+  if (regenBtn) {
+    const id = Number(regenBtn.dataset.id);
+    const bubble = regenBtn.closest(".chat-bubble");
+    const issueSel = bubble?.querySelector(".chat-issue-select");
+    const noteInp = bubble?.querySelector(".chat-fb-note");
+    const statusEl = bubble?.querySelector(".chat-fb-status");
+    regenBtn.disabled = true;
+    if (statusEl) statusEl.textContent = "Regenerating...";
+    try {
+      const res = await fetch("/api/chat/regenerate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+        body: JSON.stringify({
+          message_id: id,
+          issue_type: issueSel && !issueSel.classList.contains("d-none") ? issueSel.value : "none",
+          explanation: noteInp ? noteInp.value.trim() : "",
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.response) {
+        const bodyHtml = (data.priority_override ? `<div class="d-flex align-items-center gap-2 mb-1 text-danger fw-bold small"><i class="bi bi-shield-exclamation"></i> Crisis Safety Support Notice</div>` : `<div class="fw-bold small mb-1" style="color: var(--brand-primary);">CareAI Companion <span class="pill-badge py-0 px-2 ms-1" style="font-size:0.68rem;">Regenerated</span></div>`) + escapeHtml(data.response).replace(/\n/g, "<br>");
+        const fbWrap = regenBtn.parentElement;
+        bubble.innerHTML = bodyHtml;
+        if (fbWrap) bubble.appendChild(fbWrap);
+        lastReplyText = data.response;
+        if (statusEl) statusEl.textContent = "Regenerated with guardrails";
+      } else if (statusEl) {
+        statusEl.textContent = data.error || "Regeneration failed";
+      }
+    } finally {
+      regenBtn.disabled = false;
+    }
+  }
 });
 
 function renderAgentActivity(activity, ragItems) {

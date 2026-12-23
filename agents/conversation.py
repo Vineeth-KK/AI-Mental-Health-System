@@ -97,10 +97,37 @@ def generate_llm_response(
             f"\nMIXED-DOMAIN INSTRUCTION: The user's message includes both an emotional/wellbeing concern and an unrelated '{domain_topic or 'general'}' task request. "
             "Address ONLY the wellbeing/emotional support part warmly and practically, and briefly state that you cannot complete the unrelated task."
         )
-    if preferred_language == "ml":
-        system_instruction += "\nLANGUAGE INSTRUCTION (Experimental): Respond empathetically in clear, natural Malayalam (മലയാളം). Keep all responses strictly non-diagnostic."
-    elif preferred_language == "hi":
-        system_instruction += "\nLANGUAGE INSTRUCTION (Experimental): Respond empathetically in clear, natural Hindi (हिन्दी). Keep all responses strictly non-diagnostic."
+    if preferred_language == "ml_romanised":
+        system_instruction += (
+            "\nLANGUAGE INSTRUCTION: The user wrote in Romanised Malayalam (Manglish) or mixed Malayalam-English. "
+            "Understand their colloquial Malayalam/Manglish meaning accurately (even with minor spelling mistakes), and reply warmly in clear, natural Manglish "
+            "(everyday Malayalam written in English letters, e.g., 'Manassinu vishamam thonnumbol...', 'Njan ningalude koode und'). "
+            "Use short, simple, real words; NEVER invent nonsense words or switch abruptly. "
+            "If the message is genuinely unclear, ask one brief clarifying question. Keep all responses strictly non-diagnostic."
+        )
+    elif preferred_language in ("ml", "ml_native"):
+        system_instruction += (
+            "\nLANGUAGE INSTRUCTION (Experimental): The user is communicating in Malayalam (മലയാളം). "
+            "Understand colloquial expressions and mixed-language terms accurately, and respond empathetically in clear, "
+            "grammatically correct, simple natural Malayalam (മലയാളം Unicode script only). "
+            "NEVER mix Devanagari/Hindi characters into Malayalam, avoid awkward literal translations, and keep sentences short and clear. "
+            "If the intended meaning is genuinely unclear, ask a short clarifying question in Malayalam. Keep all responses strictly non-diagnostic."
+        )
+    elif preferred_language == "hi_romanised":
+        system_instruction += (
+            "\nLANGUAGE INSTRUCTION: The user wrote in Romanised Hindi (Hinglish) or mixed Hindi-English. "
+            "Understand their colloquial Hindi/Hinglish meaning accurately (even with minor spelling mistakes), and reply warmly in clear, natural Hinglish "
+            "(everyday Hindi written in English letters, e.g., 'Main samajh sakta hoon...', 'Aap akela mehsoos mat kijiye'). "
+            "Use simple, natural phrasing; do not switch abruptly or use awkward literal translations. "
+            "If the message is genuinely unclear, ask one brief clarifying question. Keep all responses strictly non-diagnostic."
+        )
+    elif preferred_language in ("hi", "hi_native"):
+        system_instruction += (
+            "\nLANGUAGE INSTRUCTION (Experimental): The user is communicating in Hindi (हिन्दी). "
+            "Understand colloquial expressions and mixed-language terms accurately, and respond empathetically in clear, "
+            "grammatically correct, natural Hindi (हिन्दी) without awkward literal translations or unnecessary language switching. "
+            "If the intended meaning is genuinely unclear, ask a short clarifying question in Hindi. Keep all responses strictly non-diagnostic."
+        )
     if user_name:
         system_instruction += f"\nThe user's name is {user_name}. Use their name sparingly and naturally when appropriate; do NOT formulaically prepend their name to the start of every response."
     if context_str:
@@ -147,6 +174,21 @@ def generate_llm_response(
     }
 
     if not ai_resp.is_fallback and ai_resp.content:
+        # Guard against mixed-script corruption (e.g. Devanagari/Tamil/Cyrillic leaked into Malayalam)
+        if preferred_language in ("ml", "ml_native"):
+            has_corrupt_script = any(
+                ("\u0900" <= ch <= "\u097f") or ("\u0b80" <= ch <= "\u0bff") or ("\u0400" <= ch <= "\u04ff")
+                for ch in ai_resp.content
+            )
+            if has_corrupt_script:
+                logger.warning("Prevented mixed-script incoherent Malayalam response; offering transparent language fallback.")
+                meta["language_fallback_offered"] = True
+                clarify = (
+                    "I want to make sure my response is clear, accurate, and respectful. "
+                    "Our local model currently has limited fluency in native Malayalam script, so I paused that reply to avoid confusing wording. "
+                    "Would you like to continue in English or Manglish, or share a few more words so I can support you clearly?"
+                )
+                return (clarify, meta) if return_metadata else clarify
         logger.info(f"Generated response via {ai_resp.provider} ({ai_resp.model}) for {len(messages)} messages ({ai_resp.latency_ms:.1f}ms).")
         return (ai_resp.content, meta) if return_metadata else ai_resp.content
 

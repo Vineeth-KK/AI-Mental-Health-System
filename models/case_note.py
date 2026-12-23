@@ -47,3 +47,46 @@ class CaseSummary(db.Model):
 
     def __repr__(self):
         return f"<CaseSummary #{self.id} patient_u{self.user_id} status={self.status}>"
+
+
+class SupportHandoverRequest(db.Model):
+    """Voluntary, consent-based AI-to-Human support handover request."""
+    __tablename__ = "support_handover_requests"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    counselor_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True, index=True)
+    status = db.Column(db.String(32), default="awaiting_review", nullable=False)  # submitted | awaiting_review | accepted | under_review | completed | cancelled
+    user_concerns = db.Column(db.Text, nullable=False)
+    selected_shares_json = db.Column(db.Text, nullable=False, default="{}")
+    ai_summary_draft = db.Column(db.Text, nullable=False)
+    user_edited_summary = db.Column(db.Text, nullable=False)
+    user_approved_share = db.Column(db.Boolean, default=False, nullable=False)
+    counselor_decision = db.Column(db.String(24), default="pending", nullable=False)  # pending | accepted | declined
+    counselor_feedback = db.Column(db.Text, nullable=True)
+    counselor_correction = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+    def to_dict(self):
+        import json
+        try:
+            shares = json.loads(self.selected_shares_json) if self.selected_shares_json else {}
+        except Exception:
+            shares = {}
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "counselor_id": self.counselor_id,
+            "status": self.status,
+            "user_concerns": self.user_concerns,
+            "selected_shares": shares,
+            "ai_summary_draft": self.ai_summary_draft,
+            "user_edited_summary": self.user_edited_summary,
+            "user_approved_share": self.user_approved_share,
+            "counselor_decision": self.counselor_decision,
+            "counselor_feedback": self.counselor_feedback,
+            "counselor_correction": self.counselor_correction,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+        }

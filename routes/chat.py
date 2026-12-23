@@ -113,13 +113,6 @@ def chat():
         if not has_consent(current_user.id, "voice_processing"):
             return jsonify({"error": "Voice processing consent is required for voice-transcribed input. Please enable it in Privacy & Data Controls or use text chat."}), 403
 
-    from services.speech import detect_language, SUPPORTED_LANGUAGES
-    if req_lang in SUPPORTED_LANGUAGES:
-        resolved_lang = req_lang
-    else:
-        det = detect_language(user_msg)
-        resolved_lang = det["language"] if det["language"] in SUPPORTED_LANGUAGES else "en"
-
     # 1. Load authenticated, server-side conversation history within short-term token/turn budget
     formatted_messages = []
     try:
@@ -142,6 +135,15 @@ def chat():
 
     # Append the new user message to the conversational context
     formatted_messages.append({"role": "user", "content": user_msg})
+
+    from services.speech import detect_language, SUPPORTED_LANGUAGES
+    det = detect_language(user_msg, context_messages=formatted_messages)
+    if req_lang in SUPPORTED_LANGUAGES:
+        resolved_lang = req_lang
+        prompt_lang = f"{req_lang}_romanised" if (det.get("language") == req_lang and det.get("script_style") == "romanised") else req_lang
+    else:
+        resolved_lang = det["language"] if det["language"] in SUPPORTED_LANGUAGES else "en"
+        prompt_lang = det.get("detected_variant") if resolved_lang in ("ml", "hi") else resolved_lang
 
     # 2. Persist user message to DB with calibrated distress analysis
     distress_signal = analyze_conversational_distress(user_msg)
@@ -191,7 +193,7 @@ def chat():
         user_name=current_user.username,
         messages=formatted_messages,
         current_checkin=checkin_dict,
-        preferred_language=resolved_lang,
+        preferred_language=prompt_lang,
         input_modality=input_modality,
     )
 
@@ -254,6 +256,7 @@ def chat():
         "trace": agent_result.get("execution_trace") or [],
     }
     return jsonify({
+        "message_id": assistant_chat_record.id,
         "response": reply_content,
         "priority_override": is_safety_override,
         "ai_provider": ai_meta.get("provider", "unknown"),
@@ -376,3 +379,119 @@ def voice_tts():
     if not payload.get("allowed"):
         return jsonify(payload), 400
     return jsonify(payload), 200
+
+
+@chat_bp.route("/api/chat/feedback", methods=["POST"])
+@login_required
+def chat_response_feedback():
+    """Records user feedback (thumbs up/down, issue type, explanation) on an assistant message."""
+    from models.eval import ChatResponseFeedback
+    data = request.get_json() or {}
+    msg_id = data.get("message_id")
+    rating = str(data.get("rating", "")).strip().lower()
+    issue_type = str(data.get("issue_type", "none")).strip().lower()
+    explanation = str(data.get("explanation", "")).strip()[:500] or None
+
+    if rating not in ("up", "down"):
+        return jsonify({"error": "rating must be 'up' or 'down'."}), 400
+    if issue_type not in ("none", "incorrect", "irrelevant", "unhelpful"):
+        issue_type = "none"
+
+    msg = db.session.get(ChatMessage, msg_id) if msg_id else None
+    if not msg or msg.user_id != current_user.id or msg.role != "assistant":
+        return jsonify({"error": "Assistant message not found."}), 404
+
+    fb = ChatResponseFeedback(
+        user_id=current_user.id,
+        message_id=msg.id,
+        rating=rating,
+        issue_type=issue_type,
+        explanation=explanation,
+    )
+    db.session.add(fb)
+    db.session.commit()
+    return jsonify({"success": True, "feedback": fb.to_dict()}), 201
+
+
+@chat_bp.route("/api/chat/regenerate", methods=["POST"])
+@login_required
+def chat_regenerate():
+    """Regenerates an assistant response using original user prompt + feedback, preserving all safety/domain guardrails."""
+    from models.eval import ChatResponseFeedback
+    from services.speech import detect_language, SUPPORTED_LANGUAGES
+
+    data = request.get_json() or {}
+    msg_id = data.get("message_id")
+    issue_type = str(data.get("issue_type", "none")).strip().lower()
+    explanation = str(data.get("explanation", "")).strip()[:400]
+
+    target = db.session.get(ChatMessage, msg_id) if msg_id else None
+    if not target or target.user_id != current_user.id or target.role != "assistant":
+        return jsonify({"error": "Assistant message not found."}), 404
+
+    # Find the preceding user message without duplicating history
+    prev_user = (
+        ChatMessage.query.filter(
+            ChatMessage.user_id == current_user.id,
+            ChatMessage.role == "user",
+            ChatMessage.id < target.id,
+        )
+        .order_by(ChatMessage.id.desc())
+        .first()
+    )
+    if not prev_user:
+        return jsonify({"error": "Original user prompt not found."}), 404
+
+    prior_msgs = (
+        ChatMessage.query.filter(
+            ChatMessage.user_id == current_user.id,
+            ChatMessage.id <= prev_user.id,
+        )
+        .order_by(ChatMessage.id.desc())
+        .limit(8)
+        .all()
+    )
+    prior_msgs.reverse()
+    formatted = [{"role": m.role, "content": m.content} for m in prior_msgs if m.role in ("user", "assistant") and m.content]
+
+    if issue_type != "none" or explanation:
+        hint = f"[Self-correction note from user feedback ({issue_type}): {explanation or 'Please provide a clearer, more relevant, well-grounded response while strictly obeying all safety and domain boundaries.'}]"
+        formatted[-1] = {"role": "user", "content": f"{prev_user.content}\n\n{hint}"}
+
+    det = detect_language(prev_user.content, context_messages=formatted)
+    resolved_lang = prev_user.language_code or (det["language"] if det["language"] in SUPPORTED_LANGUAGES else "en")
+    prompt_lang = det.get("detected_variant") if resolved_lang in ("ml", "hi") else resolved_lang
+
+    agent_result = orchestrator.handle_chat(
+        user_id=current_user.id,
+        user_name=current_user.username,
+        messages=formatted,
+        preferred_language=prompt_lang,
+        input_modality=prev_user.input_modality or "text",
+    )
+    new_reply = agent_result.get("response", target.content)
+    is_override = bool(agent_result.get("priority_override", False))
+
+    target.content = new_reply
+    target.is_safety_override = is_override
+
+    fb = ChatResponseFeedback(
+        user_id=current_user.id,
+        message_id=target.id,
+        rating="down",
+        issue_type=issue_type if issue_type in ("none", "incorrect", "irrelevant", "unhelpful") else "none",
+        explanation=explanation or "Requested regeneration",
+        regenerated=True,
+        regenerated_message_id=target.id,
+    )
+    db.session.add(fb)
+    db.session.commit()
+
+    ai_meta = agent_result.get("ai_metadata") or {}
+    return jsonify({
+        "success": True,
+        "message_id": target.id,
+        "response": new_reply,
+        "priority_override": is_override,
+        "is_fallback": ai_meta.get("is_fallback", False),
+    }), 200

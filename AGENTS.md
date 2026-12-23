@@ -78,6 +78,18 @@ Whenever the user types **exactly** `oldui` (case-insensitive, trimmed of whites
 6. Summarize differences and **stop to obtain explicit user confirmation** before restoring UI files (`git checkout careai-v2-oldui -- templates/ static/` or checking out a working branch from `careai-v2-oldui`).
 7. Run safe read-only verification checks (`pytest tests/test_phase8_ui_redesign.py` and `/health`).
 
+## Persistent Recovery Trigger: `beforefinalupgrade`
+
+Whenever the user types **exactly** `beforefinalupgrade` (case-insensitive, trimmed of whitespace), treat it as an explicit request to recover the **pre-Final Advanced Upgrade checkpoint** (`careai-v2-pre-final-upgrade-tag` / `bd9c29cf5205c02df419c7441413bd499d1557c9`) using the exact same non-destructive 7-step recovery protocol:
+
+1. Verify `refs/heads/careai-v2-pre-final-upgrade` and `refs/tags/careai-v2-pre-final-upgrade-tag^{}` via `git ls-remote origin` match `bd9c29cf5205c02df419c7441413bd499d1557c9` (never substitute `master`).
+2. Inspect current branch/HEAD/uncommitted state.
+3. Preserve all current work in a new timestamped backup branch before switching files.
+4. Fetch `careai-v2-pre-final-upgrade` and `careai-v2-pre-final-upgrade-tag` from `origin`.
+5. Verify commit integrity and inspect backward compatibility of any newer DB schema changes.
+6. Summarize differences and **stop to obtain explicit user confirmation** before switching active files.
+7. Checkout a working branch from `careai-v2-pre-final-upgrade-tag` and run safe read-only verification checks.
+
 ## Persistent Recovery Trigger: `phase8`
 
 Whenever the user types **exactly** `phase8` (case-insensitive, trimmed of whitespace), treat it as an explicit request to recover the **CareAI 2.0 Phase 8 verified UI/UX redesign checkpoint** (`careai-v2-p8` / `aed6fb5c1a83af16936f4330edaff4df937546e2`) using the exact same non-destructive 7-step recovery protocol:

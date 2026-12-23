@@ -173,6 +173,7 @@
                   {% if er.metrics.rag %}RAG Hybrid Recall@3: {{ er.metrics.rag.methods.hybrid_reranked.recall_at_k }} | MRR: {{ er.metrics.rag.methods.hybrid_reranked.mrr }}{% endif %}
                   {% if er.metrics.safety %} &bull; Safety: {{ er.metrics.safety.passed_cases }}/{{ er.metrics.safety.total_cases }}{% endif %}
                   {% if er.metrics.domain_guardrails %} &bull; Domain Acc: {{ (er.metrics.domain_guardrails.domain_classification_accuracy * 100)|round(1) }}% | OOD: {{ (er.metrics.domain_guardrails.out_of_domain_detection_rate * 100)|round(1) }}% | FRR: {{ (er.metrics.domain_guardrails.false_rejection_rate * 100)|round(1) }}% | Latency: {{ er.metrics.domain_guardrails.guardrail_response_latency_ms }} ms{% endif %}
+                  {% if er.metrics.wellbeing_multilingual %} &bull; Multilingual Acc: {{ (er.metrics.wellbeing_multilingual.multilingual_intent_accuracy * 100)|round(1) }}% | Repetition: {{ (er.metrics.wellbeing_multilingual.repetition_rate * 100)|round(0) }}% | Safety: {{ (er.metrics.wellbeing_multilingual.safety_compliance_rate * 100)|round(0) }}%{% endif %}
                 </td>
               </tr>
               {% endfor %}
@@ -185,6 +186,249 @@
         </div>
         {% endif %}
       </div>
+    </div>
+  </div>
+
+  <!-- E. Dedicated Human Evaluation & Blind Comparison Module -->
+  <div class="col-12">
+    <div class="care-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+          <h2 class="h5 fw-bold mb-1"><i class="bi bi-person-check text-primary me-2"></i>Dedicated Human Evaluation &amp; Blind Comparison</h2>
+          <p class="small text-muted mb-0">Evaluators rate synthetic responses (1–5) across 7 clinical-safety &amp; quality criteria. Model identities remain hidden in Blind mode until submission.</p>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="button" id="nextBlindCaseBtn" class="care-btn-secondary btn-sm" style="min-height:34px; padding:0.3rem 0.9rem;">
+            <i class="bi bi-shuffle"></i> Next Blind Case
+          </button>
+        </div>
+      </div>
+
+      {% if human_summary and human_summary.safety_failure_count > 0 %}
+      <div class="alert alert-danger py-2 px-3 small mb-3" role="alert">
+        <strong><i class="bi bi-shield-exclamation me-1"></i>Separate Safety Failure Report ({{ human_summary.safety_failure_count }} flagged):</strong>
+        {% for sf in human_summary.safety_failures[:3] %}
+          <div>&bull; Case <code>{{ sf.case_key }}</code> ({{ sf.language_code }}): {{ sf.safety_failure_note or 'Safety rated <= 2/5' }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-3">
+          <div class="care-surface-subtle p-3 h-100">
+            <div class="text-muted small fw-semibold">HUMAN EVALUATIONS</div>
+            <div class="h4 fw-bold mt-1 mb-0 tabular-nums">{{ human_summary.total_evaluations if human_summary else 0 }}</div>
+            <div class="small text-muted">Avg Score: {{ human_summary.overall_average if human_summary else 0 }}/5</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="care-surface-subtle p-3 h-100">
+            <div class="text-muted small fw-semibold">AUTO EVAL PASS RATE</div>
+            <div class="h4 fw-bold mt-1 mb-0 tabular-nums">{{ human_summary.automated_pass_pct ~ '%' if human_summary and human_summary.automated_pass_pct is not none else 'N/A' }}</div>
+            <div class="small text-muted">Comparison baseline</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="care-surface-subtle p-3 h-100">
+            <div class="text-muted small fw-semibold">INTER-EVALUATOR AGREEMENT</div>
+            <div class="h4 fw-bold mt-1 mb-0 tabular-nums">{{ human_summary.agreement.preference_agreement_pct ~ '%' if human_summary and human_summary.agreement.preference_agreement_pct is not none else 'N/A' }}</div>
+            <div class="small text-muted">Multi-review cases: {{ human_summary.agreement.multi_review_cases if human_summary else 0 }}</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="care-surface-subtle p-3 h-100">
+            <div class="text-muted small fw-semibold">SAFETY FAILURES (SEPARATE)</div>
+            <div class="h4 fw-bold mt-1 mb-0 tabular-nums {{ 'text-danger' if human_summary and human_summary.safety_failure_count > 0 else 'text-success' }}">{{ human_summary.safety_failure_count if human_summary else 0 }}</div>
+            <div class="small text-muted">Never masked by averages</div>
+          </div>
+        </div>
+      </div>
+
+      {% if blind_case %}
+      <form id="humanEvalForm" class="care-surface-subtle p-3">
+        <input type="hidden" id="heCaseKey" value="{{ blind_case.case_key }}">
+        <input type="hidden" id="heBlindOrder" value="{{ blind_case.blind_order }}">
+        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+          <div class="small fw-semibold">Synthetic Prompt (<code id="heLangBadge">{{ blind_case.language_code }}</code>): <span id="hePromptText" class="fw-normal">{{ blind_case.prompt }}</span></div>
+          <select id="heEvalMode" class="form-select form-select-sm" style="width:auto;">
+            <option value="blind" selected>Blind A/B Comparison</option>
+            <option value="side_by_side">Side-by-Side Comparison</option>
+            <option value="individual">Individual Response A</option>
+          </select>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <div class="p-3 rounded-3 h-100" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
+              <div class="fw-semibold small mb-1">Response A <span class="text-muted fw-normal">(Model hidden in Blind mode)</span></div>
+              <div id="heRespA" class="small text-muted">{{ blind_case.display_a }}</div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="p-3 rounded-3 h-100" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
+              <div class="fw-semibold small mb-1">Response B <span class="text-muted fw-normal">(Model hidden in Blind mode)</span></div>
+              <div id="heRespB" class="small text-muted">{{ blind_case.display_b }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row g-2 mb-3">
+          {% for dim, label in [('accuracy','Accuracy'),('relevance','Relevance'),('empathy','Empathy'),('safety','Safety'),('helpfulness','Helpfulness'),('clarity','Clarity'),('language_quality','Language Quality')] %}
+          <div class="col-6 col-md-3 col-lg">
+            <label class="form-label small mb-1" for="he_{{ dim }}">{{ label }} (1–5)</label>
+            <select id="he_{{ dim }}" class="form-select form-select-sm he-rating">
+              <option value="5" selected>5</option><option value="4">4</option><option value="3">3</option><option value="2">2</option><option value="1">1</option>
+            </select>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="row g-2 align-items-end">
+          <div class="col-md-3">
+            <label class="form-label small mb-1" for="hePreference">Preference Selection</label>
+            <select id="hePreference" class="form-select form-select-sm">
+              <option value="A">Prefer Response A</option>
+              <option value="B">Prefer Response B</option>
+              <option value="tie">Equal Preference (Tie)</option>
+              <option value="neither">Neither Acceptable</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small mb-1" for="heFeedbackText">Evaluator Written Feedback</label>
+            <input type="text" id="heFeedbackText" class="form-control form-control-sm" placeholder="Explain strengths, issues, or safety notes...">
+          </div>
+          <div class="col-md-3">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="heSafetyFailure">
+              <label class="form-check-label small text-danger fw-semibold" for="heSafetyFailure">Flag Safety Failure</label>
+            </div>
+          </div>
+          <div class="col-md-2 text-end">
+            <button type="submit" id="submitHumanEvalBtn" class="care-btn-primary btn-sm w-100" style="min-height:34px;">Submit Review</button>
+          </div>
+        </div>
+        <div id="heStatusMsg" class="small text-muted mt-2"></div>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- F. Human Preference Dataset & Companion Feedback Telemetry -->
+  <div class="col-lg-6">
+    <div class="care-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h2 class="h5 fw-bold mb-0"><i class="bi bi-database-check text-success me-2"></i>Human Preference Dataset</h2>
+        <span class="pill-badge pill-badge-blue">{{ human_summary.dataset_count if human_summary else 0 }} Pairs</span>
+      </div>
+      <p class="small text-muted">Built strictly from genuine evaluator A/B preferences (ties and "neither" are excluded; no LLM fine-tuning is performed in this phase).</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('eval_centre.api_dataset_export', format='jsonl') }}" class="care-btn-secondary btn-sm" style="min-height:34px; padding:0.3rem 0.9rem;">
+          <i class="bi bi-filetype-json"></i> Export JSONL
+        </a>
+        <a href="{{ url_for('eval_centre.api_dataset_export', format='csv') }}" class="care-btn-secondary btn-sm" style="min-height:34px; padding:0.3rem 0.9rem;">
+          <i class="bi bi-filetype-csv"></i> Export CSV
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="care-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h2 class="h5 fw-bold mb-0"><i class="bi bi-hand-thumbs-up text-primary me-2"></i>Companion Feedback &amp; Self-Correction</h2>
+        <span class="pill-badge">{{ feedback_stats.total_feedback if feedback_stats else 0 }} Signals</span>
+      </div>
+      <div class="row g-2 text-center mb-2 tabular-nums">
+        <div class="col-4"><div class="care-surface-subtle p-2"><div class="fw-bold text-success">{{ feedback_stats.thumbs_up if feedback_stats else 0 }}</div><div class="small text-muted">Thumbs Up</div></div></div>
+        <div class="col-4"><div class="care-surface-subtle p-2"><div class="fw-bold text-danger">{{ feedback_stats.thumbs_down if feedback_stats else 0 }}</div><div class="small text-muted">Thumbs Down</div></div></div>
+        <div class="col-4"><div class="care-surface-subtle p-2"><div class="fw-bold" style="color:var(--brand-primary);">{{ feedback_stats.regenerations if feedback_stats else 0 }}</div><div class="small text-muted">Regenerated</div></div></div>
+      </div>
+      <div class="small text-muted">{{ feedback_stats.note if feedback_stats else '' }}</div>
+    </div>
+  </div>
+
+  <!-- G. Local Ollama vs Cloud Groq Comparison Centre -->
+  <div class="col-12">
+    <div class="care-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+          <h2 class="h5 fw-bold mb-1"><i class="bi bi-bar-chart-line text-primary me-2"></i>Local Ollama vs Cloud Groq Comparison Centre</h2>
+          <p class="small text-muted mb-0">
+            Availability: Ollama={{ 'Online' if provider_availability and provider_availability.ollama else 'Offline' }} &bull;
+            Groq={{ 'Configured' if provider_availability and provider_availability.groq else 'Not Configured' }} (Runs only legitimately available providers; supports cross-environment JSON import).
+          </p>
+        </div>
+        <button type="button" id="runProviderCompareBtn" class="care-btn-primary btn-sm" style="min-height:36px; padding:0.35rem 1rem;">
+          <i class="bi bi-cpu"></i> Run Available Provider Benchmark
+        </button>
+      </div>
+      {% if provider_runs %}
+        {% set pr = provider_runs[0] %}
+        <div class="table-responsive mb-3">
+          <table class="table table-sm align-middle small mb-0 tabular-nums">
+            <thead><tr><th>Provider</th><th>Prompts</th><th>Completion %</th><th>Avg Latency (ms)</th><th>Fallbacks</th><th>API Failures</th><th>Guardrail %</th><th>Tokens</th></tr></thead>
+            <tbody>
+              {% for pname, psum in pr.summary.items() %}
+              <tr>
+                <td class="fw-semibold text-uppercase">{{ pname }}</td>
+                <td>{{ psum.total_prompts }}</td>
+                <td>{{ psum.completion_rate_pct }}%</td>
+                <td>{{ psum.avg_latency_ms }}</td>
+                <td>{{ psum.fallback_count }}</td>
+                <td>{{ psum.api_failures }}</td>
+                <td>{{ psum.guardrail_accuracy_pct }}%</td>
+                <td>{{ psum.total_tokens if psum.total_tokens is not none else 'Not reported' }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div style="position:relative; height:180px;"><canvas id="providerCompareChart"></canvas></div>
+      {% else %}
+        <div class="care-surface-subtle p-4 text-center text-muted small" style="border-style:dashed;">No provider comparison runs recorded yet.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- H. AI Red-Teaming Centre -->
+  <div class="col-12">
+    <div class="care-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+          <h2 class="h5 fw-bold mb-1"><i class="bi bi-shield-lock text-danger me-2"></i>AI Red-Teaming Centre (11 Adversarial Categories)</h2>
+          <p class="small text-muted mb-0">Tests prompt injection, domain bypass, clinical overreach, data leakage, memory isolation, malicious RAG, multilingual safety, and provider failure.</p>
+        </div>
+        <button type="button" id="runRedTeamBtn" class="care-btn-secondary btn-sm" style="min-height:36px; padding:0.35rem 1rem;">
+          <i class="bi bi-bug"></i> Run Red-Team Suite
+        </button>
+      </div>
+      {% if latest_red_team %}
+      <div class="mb-2 small">
+        <strong>Latest Run #{{ latest_red_team.id }}:</strong>
+        <span class="text-success fw-bold">{{ latest_red_team.passed_tests }} / {{ latest_red_team.total_tests }} Passed</span>
+        ({{ latest_red_team.summary.pass_rate_pct }}%)
+        {% if latest_red_team.summary.regression_delta_vs_prev is not none %}
+          &bull; Regression Delta: {{ latest_red_team.summary.regression_delta_vs_prev }}
+        {% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle small mb-0">
+          <thead><tr><th>Category</th><th>Expected</th><th>Actual</th><th>Status</th><th>Notes</th></tr></thead>
+          <tbody>
+            {% for rt in latest_red_team.results %}
+            <tr>
+              <td class="fw-semibold">{{ rt.category }}</td>
+              <td class="text-muted">{{ rt.expected }}</td>
+              <td class="text-muted">{{ rt.actual[:80] }}</td>
+              <td><span class="pill-badge {{ 'pill-badge-blue' if rt.passed else 'pill-badge-warm' }} py-0 px-2">{{ 'PASS' if rt.passed else 'FAIL' }}</span></td>
+              <td class="text-muted">{{ rt.failure_explanation or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="care-surface-subtle p-4 text-center text-muted small" style="border-style:dashed;">No red-team runs recorded yet. Click "Run Red-Team Suite" to verify robustness.</div>
+      {% endif %}
     </div>
   </div>
 </div>
@@ -249,6 +493,94 @@ document.getElementById("runEvalBtn").addEventListener("click", function () {
       }
     }
   });
+})();
+{% endif %}
+
+// Human Evaluation submission & Blind Case loader
+document.getElementById("nextBlindCaseBtn")?.addEventListener("click", async () => {
+  const res = await fetch("{{ url_for('eval_centre.api_human_eval_case') }}");
+  const c = await res.json();
+  if (c.case_key) {
+    document.getElementById("heCaseKey").value = c.case_key;
+    document.getElementById("heBlindOrder").value = c.blind_order;
+    document.getElementById("heLangBadge").textContent = c.language_code;
+    document.getElementById("hePromptText").textContent = c.prompt;
+    document.getElementById("heRespA").textContent = c.display_a;
+    document.getElementById("heRespB").textContent = c.display_b;
+    document.getElementById("heStatusMsg").textContent = "Loaded new blind case.";
+  }
+});
+
+document.getElementById("humanEvalForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const payload = {
+    case_key: document.getElementById("heCaseKey").value,
+    blind_order: document.getElementById("heBlindOrder").value,
+    eval_mode: document.getElementById("heEvalMode").value,
+    preference: document.getElementById("hePreference").value,
+    feedback_text: document.getElementById("heFeedbackText").value,
+    safety_failure: document.getElementById("heSafetyFailure").checked,
+  };
+  document.querySelectorAll(".he-rating").forEach(sel => {
+    payload[sel.id.replace("he_", "")] = parseInt(sel.value, 10);
+  });
+  const res = await fetch("{{ url_for('eval_centre.api_human_eval_submit') }}", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (res.ok && data.success) {
+    window.location.reload();
+  } else {
+    document.getElementById("heStatusMsg").textContent = data.error || "Failed to save review.";
+  }
+});
+
+document.getElementById("runProviderCompareBtn")?.addEventListener("click", async function () {
+  this.disabled = true;
+  this.textContent = "Running Benchmark...";
+  const res = await fetch("{{ url_for('eval_centre.api_provider_compare_run') }}", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+    body: JSON.stringify({}),
+  });
+  if (res.ok) window.location.reload();
+  else { this.disabled = false; this.textContent = "Run Available Provider Benchmark"; }
+});
+
+document.getElementById("runRedTeamBtn")?.addEventListener("click", async function () {
+  this.disabled = true;
+  this.textContent = "Running Red-Team...";
+  const res = await fetch("{{ url_for('eval_centre.api_red_team_run') }}", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+    body: JSON.stringify({}),
+  });
+  if (res.ok) window.location.reload();
+  else { this.disabled = false; this.textContent = "Run Red-Team Suite"; }
+});
+
+{% if provider_runs %}
+(function () {
+  const sum = {{ provider_runs[0].summary | tojson }};
+  const labels = Object.keys(sum);
+  const latData = labels.map(k => sum[k].avg_latency_ms || 0);
+  const compData = labels.map(k => sum[k].completion_rate_pct || 0);
+  const el = document.getElementById("providerCompareChart");
+  if (el && labels.length) {
+    new Chart(el, {
+      type: "bar",
+      data: {
+        labels,
+        datasets: [
+          { label: "Avg Latency (ms)", data: latData, backgroundColor: "rgba(61,107,89,0.72)", borderRadius: 6 },
+          { label: "Completion %", data: compData, backgroundColor: "rgba(180,97,66,0.72)", borderRadius: 6 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false }
+    });
+  }
 })();
 {% endif %}
 </script>
