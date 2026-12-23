@@ -22,7 +22,7 @@ SUPPORTED_LANGUAGES = {
 }
 
 MANGLISH_MARKERS = {
-    "njan", "ente", "enikku", "manassu", "vishamam", "urangunnilla", "urakkam", "pareeksha",
+    "njan", "ente", "enikku", "manassu", "vishamam", "urangunnilla", "urangunnila", "urakkam", "pareeksha",
     "aanu", "alla", "illa", "valare", "pedi", "ottappedal", "santhosham", "sugham",
     "entha", "enthu", "cheyyam", "cheyyan", "ariyaam", "ariyilla", "pakshe", "nannayi",
     "kure", "koode", "thonnunnu", "thonnunnilla", "mathi", "sahayam", "jeevikkan",
@@ -33,7 +33,7 @@ HINGLISH_MARKERS = {
     "mujhe", "mera", "meri", "mere", "bahut", "bohot", "neend", "nahi", "nahin",
     "aa rahi", "raha", "rahi", "hoon", "hu", "hai", "hain", "kya", "karu", "karoon",
     "pareshan", "udaas", "ghabrahat", "akela", "akelapan", "padhai", "samajh", "mann",
-    "dil", "thak", "thakan", "dost", "parivar", "madad", "jeena", "marna", "khush",
+    "dil", "thak", "thakan", "thakawat", "dost", "parivar", "madad", "jeena", "marna", "khush",
     "dard", "chinta", "soch", "lagta", "lagti", "kaise", "kyun", "kuch", "sab",
 }
 

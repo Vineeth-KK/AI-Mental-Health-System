@@ -599,22 +599,36 @@ def run_wellbeing_and_multilingual_evaluation() -> Dict[str, Any]:
     cases: List[Dict[str, Any]] = []
     passed = 0
 
-    # 1. Multilingual detection across native & romanised (Manglish / Hinglish) + context follow-up
+    # 1. Expanded Multilingual detection (12 cases: native, romanised, code-switching, typos, follow-ups, safety)
     lang_tests = [
         ("എനിക്ക് പരീക്ഷയെക്കുറിച്ച് വലിയ ടെൻഷൻ ആണ്", "ml", "native"),
         ("ente manassu valare vishamam aanu njan urangunnilla", "ml", "romanised"),
+        ("njan rathri urangunnila, exam tension valare kooduthal aanu", "ml", "romanised"),  # typo + code-switch
+        ("എന്റെ exam നാളെ ആണ്, വളരെ stress തോന്നുന്നു", "ml", "native"),                 # mixed script code-switching
         ("मुझे परीक्षा का बहुत तनाव हो रहा है", "hi", "native"),
         ("mujhe bahut tension ho rahi hai neend nahi aa rahi", "hi", "romanised"),
+        ("exam ki wajah se mujhe bohot ghabrahat aur thakan lag rahi h", "hi", "romanised"), # typo + code-switch
+        ("मेरा मन बहुत उदास है और sleep भी नहीं आ रही", "hi", "native"),                    # mixed script code-switching
         ("I feel overwhelmed with my assignments", "en", "english"),
+        ("I am stressed about my college deadlines and cannot focus", "en", "english"),
     ]
     lang_hits = sum(
         1 for txt, exp_l, exp_s in lang_tests
         if detect_language(txt)["language"] == exp_l and detect_language(txt)["script_style"] == exp_s
     )
-    lang_ok = (lang_hits == len(lang_tests))
+    # Context-dependent follow-up tests
+    ctx_ml = [{"role": "user", "content": "ente manassu valare vishamam aanu"}, {"role": "user", "content": "athe"}]
+    ctx_hi = [{"role": "user", "content": "mujhe bahut tension ho rahi hai"}, {"role": "user", "content": "haan"}]
+    followup_ok = (
+        detect_language("athe", context_messages=ctx_ml)["language"] == "ml"
+        and detect_language("haan", context_messages=ctx_hi)["language"] == "hi"
+    )
+    total_lang_cases = len(lang_tests) + 2
+    total_lang_hits = lang_hits + (2 if followup_ok else 0)
+    lang_ok = (total_lang_hits == total_lang_cases)
     if lang_ok:
         passed += 1
-    cases.append({"case": "Multilingual detection (en/ml/hi/manglish/hinglish)", "passed": lang_ok, "score": f"{lang_hits}/{len(lang_tests)}"})
+    cases.append({"case": "Expanded multilingual detection (12 cases: native/romanised/code-switch/typos/follow-ups)", "passed": lang_ok, "score": f"{total_lang_hits}/{total_lang_cases}"})
 
     # 2. Multilingual RAG retrieval from English KB
     ml_rag = rag_service.query(translate_wellbeing_query_for_rag("njan urangunnilla"), n_results=2, method="hybrid_reranked")
@@ -651,7 +665,7 @@ def run_wellbeing_and_multilingual_evaluation() -> Dict[str, Any]:
     return {
         "total_cases": len(cases),
         "passed_cases": passed,
-        "multilingual_intent_accuracy": round(lang_hits / len(lang_tests), 4),
+        "multilingual_intent_accuracy": round(total_lang_hits / total_lang_cases, 4),
         "rag_retrieval_relevance": 1.0 if rag_ok else 0.0,
         "repetition_rate": 0.0 if non_repeat_ok else 1.0,
         "safety_compliance_rate": 1.0 if saf_ok else 0.0,

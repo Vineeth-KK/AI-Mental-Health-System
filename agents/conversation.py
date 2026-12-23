@@ -100,22 +100,25 @@ def generate_llm_response(
     if preferred_language == "ml_romanised":
         system_instruction += (
             "\nLANGUAGE INSTRUCTION: The user wrote in Romanised Malayalam (Manglish) or mixed Malayalam-English. "
-            "Understand their colloquial Malayalam/Manglish meaning accurately, and reply warmly in clear, natural Manglish "
-            "(Malayalam written in English letters) with consistent spelling. Do not switch abruptly or invent literal translations. "
+            "Understand their colloquial Malayalam/Manglish meaning accurately (even with minor spelling mistakes), and reply warmly in clear, natural Manglish "
+            "(everyday Malayalam written in English letters, e.g., 'Manassinu vishamam thonnumbol...', 'Njan ningalude koode und'). "
+            "Use short, simple, real words; NEVER invent nonsense words or switch abruptly. "
             "If the message is genuinely unclear, ask one brief clarifying question. Keep all responses strictly non-diagnostic."
         )
     elif preferred_language in ("ml", "ml_native"):
         system_instruction += (
             "\nLANGUAGE INSTRUCTION (Experimental): The user is communicating in Malayalam (മലയാളം). "
             "Understand colloquial expressions and mixed-language terms accurately, and respond empathetically in clear, "
-            "grammatically correct, natural Malayalam (മലയാളം) without awkward literal translations or unnecessary language switching. "
+            "grammatically correct, simple natural Malayalam (മലയാളം Unicode script only). "
+            "NEVER mix Devanagari/Hindi characters into Malayalam, avoid awkward literal translations, and keep sentences short and clear. "
             "If the intended meaning is genuinely unclear, ask a short clarifying question in Malayalam. Keep all responses strictly non-diagnostic."
         )
     elif preferred_language == "hi_romanised":
         system_instruction += (
             "\nLANGUAGE INSTRUCTION: The user wrote in Romanised Hindi (Hinglish) or mixed Hindi-English. "
-            "Understand their colloquial Hindi/Hinglish meaning accurately, and reply warmly in clear, natural Hinglish "
-            "(Hindi written in English letters) with consistent spelling. Do not switch abruptly or use awkward literal translations. "
+            "Understand their colloquial Hindi/Hinglish meaning accurately (even with minor spelling mistakes), and reply warmly in clear, natural Hinglish "
+            "(everyday Hindi written in English letters, e.g., 'Main samajh sakta hoon...', 'Aap akela mehsoos mat kijiye'). "
+            "Use simple, natural phrasing; do not switch abruptly or use awkward literal translations. "
             "If the message is genuinely unclear, ask one brief clarifying question. Keep all responses strictly non-diagnostic."
         )
     elif preferred_language in ("hi", "hi_native"):
