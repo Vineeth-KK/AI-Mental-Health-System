@@ -15,7 +15,15 @@ from models.privacy import (
 )
 from models.trace import AgentTrace, LlmMetric
 from models.memory import UserMemory
-from models.eval import RetrievalMetric, EvalRun
+from models.eval import (
+    RetrievalMetric,
+    EvalRun,
+    HumanEvaluation,
+    PreferenceDatasetEntry,
+    ChatResponseFeedback,
+    RedTeamRun,
+    ProviderBenchmarkRun,
+)
 from models.intelligence import ConfirmedTheme, WellbeingInsight
 from models.planning import (
     WellbeingPlan,
@@ -44,6 +52,11 @@ __all__ = [
     "UserMemory",
     "RetrievalMetric",
     "EvalRun",
+    "HumanEvaluation",
+    "PreferenceDatasetEntry",
+    "ChatResponseFeedback",
+    "RedTeamRun",
+    "ProviderBenchmarkRun",
     "ConfirmedTheme",
     "WellbeingInsight",
     "WellbeingPlan",
