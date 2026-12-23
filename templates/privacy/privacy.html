@@ -312,6 +312,62 @@
       {% endif %}
     </div>
   </div>
+
+  <!-- F. Voluntary Human Support Request (AI-to-Human Handover) -->
+  <div class="col-12">
+    <div class="care-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+        <h2 class="h5 fw-bold mb-0"><i class="bi bi-people me-2" style="color: var(--brand-primary);"></i>F. Voluntary Human Support Request (AI-to-Human Handover)</h2>
+        <span class="pill-badge pill-badge-warm">Consent-Gated &bull; Non-Emergency</span>
+      </div>
+      <p class="small text-muted mb-3">
+        Request a voluntary human counselor review. Complete private chats and journals are never shared automatically. Counselor availability is not guaranteed; for urgent support, use 988 / 14416 / 111.
+      </p>
+      <div class="row g-3">
+        <div class="col-lg-7">
+          <div class="care-surface-subtle p-3">
+            <label for="handoverConcerns" class="form-label small fw-semibold">What would you like human support with?</label>
+            <textarea id="handoverConcerns" class="form-control form-control-sm mb-2" rows="2" placeholder="Describe your concerns or goals for counselor review..."></textarea>
+            <div class="d-flex flex-wrap gap-3 small mb-2">
+              <label class="form-check-label"><input type="checkbox" id="shareCheckins" class="form-check-input me-1" checked> Recent Check-In Trends</label>
+              <label class="form-check-label"><input type="checkbox" id="shareThemes" class="form-check-input me-1" checked> Confirmed Themes</label>
+              <label class="form-check-label"><input type="checkbox" id="shareActivities" class="form-check-input me-1" checked> Plan Progress</label>
+            </div>
+            <button type="button" id="draftHandoverBtn" class="care-btn-secondary btn-sm mb-2" style="min-height:32px;">Generate AI-Assisted Summary Draft</button>
+            <label for="handoverSummaryEdit" class="form-label small fw-semibold d-block mt-1">Review &amp; Edit Summary Before Sharing</label>
+            <textarea id="handoverSummaryEdit" class="form-control form-control-sm mb-2" rows="4" placeholder="Click 'Generate AI-Assisted Summary Draft' above to review and edit before approving..."></textarea>
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" id="handoverApproveShare">
+              <label class="form-check-label small fw-semibold" for="handoverApproveShare">I have reviewed this summary and explicitly approve sharing it with an authorized counselor.</label>
+            </div>
+            <button type="button" id="submitHandoverBtn" class="care-btn-primary btn-sm" style="min-height:34px;">Submit Support Request</button>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="care-surface-subtle p-3 h-100">
+            <div class="fw-semibold small mb-2">Your Support Requests</div>
+            {% if my_handovers %}
+              {% for hr in my_handovers %}
+              <div class="p-2 rounded-3 mb-2 small" style="background: var(--bg-surface); border: 1px solid var(--border-subtle);">
+                <div class="d-flex justify-content-between align-items-center">
+                  <span class="fw-semibold">Request #{{ hr.id }}</span>
+                  <span class="pill-badge py-0 px-2">{{ hr.status }}</span>
+                </div>
+                <div class="text-muted mt-1">{{ hr.user_concerns[:100] }}</div>
+                {% if hr.counselor_feedback %}<div class="mt-1"><strong>Counselor Note:</strong> {{ hr.counselor_feedback }}</div>{% endif %}
+                {% if hr.status not in ('completed', 'cancelled') %}
+                <button type="button" class="btn btn-sm btn-outline-danger rounded-pill mt-1 py-0 px-2 cancel-handover-btn" data-id="{{ hr.id }}" style="font-size:0.72rem;">Cancel Request</button>
+                {% endif %}
+              </div>
+              {% endfor %}
+            {% else %}
+              <div class="text-muted small">No human support requests submitted yet.</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}
 
@@ -513,6 +569,53 @@ document.getElementById("clearMemoriesBtn").addEventListener("click", function (
   if (!confirm("Clear all optional long-term memories?")) return;
   fetch("{{ url_for('privacy.api_clear_memories') }}", { method: "DELETE", headers: { "X-CSRFToken": getCsrfToken() } })
     .then(() => { loadMemories(); showPrivacyAlert("All optional memories cleared.", "success"); });
+});
+
+document.getElementById("draftHandoverBtn")?.addEventListener("click", async () => {
+  const res = await fetch("/api/handover/draft", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+    body: JSON.stringify({
+      user_concerns: document.getElementById("handoverConcerns").value,
+      selected_shares: {
+        checkins: document.getElementById("shareCheckins").checked,
+        themes: document.getElementById("shareThemes").checked,
+        activities: document.getElementById("shareActivities").checked
+      }
+    })
+  });
+  const d = await res.json();
+  if (d.draft) document.getElementById("handoverSummaryEdit").value = d.draft;
+});
+
+document.getElementById("submitHandoverBtn")?.addEventListener("click", async () => {
+  const res = await fetch("/api/handover/request", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
+    body: JSON.stringify({
+      user_concerns: document.getElementById("handoverConcerns").value,
+      selected_shares: {
+        checkins: document.getElementById("shareCheckins").checked,
+        themes: document.getElementById("shareThemes").checked,
+        activities: document.getElementById("shareActivities").checked
+      },
+      user_edited_summary: document.getElementById("handoverSummaryEdit").value,
+      user_approved_share: document.getElementById("handoverApproveShare").checked
+    })
+  });
+  const d = await res.json();
+  if (res.ok && d.success) window.location.reload();
+  else showPrivacyAlert(d.error || "Could not submit handover request.", "danger");
+});
+
+document.querySelectorAll(".cancel-handover-btn").forEach(btn => {
+  btn.addEventListener("click", async () => {
+    const res = await fetch(`/api/handover/${btn.dataset.id}/cancel`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() }
+    });
+    if (res.ok) window.location.reload();
+  });
 });
 </script>
 {% endblock %}

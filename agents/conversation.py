@@ -174,6 +174,21 @@ def generate_llm_response(
     }
 
     if not ai_resp.is_fallback and ai_resp.content:
+        # Guard against mixed-script corruption (e.g. Devanagari/Tamil/Cyrillic leaked into Malayalam)
+        if preferred_language in ("ml", "ml_native"):
+            has_corrupt_script = any(
+                ("\u0900" <= ch <= "\u097f") or ("\u0b80" <= ch <= "\u0bff") or ("\u0400" <= ch <= "\u04ff")
+                for ch in ai_resp.content
+            )
+            if has_corrupt_script:
+                logger.warning("Prevented mixed-script incoherent Malayalam response; offering transparent language fallback.")
+                meta["language_fallback_offered"] = True
+                clarify = (
+                    "I want to make sure my response is clear, accurate, and respectful. "
+                    "Our local model currently has limited fluency in native Malayalam script, so I paused that reply to avoid confusing wording. "
+                    "Would you like to continue in English or Manglish, or share a few more words so I can support you clearly?"
+                )
+                return (clarify, meta) if return_metadata else clarify
         logger.info(f"Generated response via {ai_resp.provider} ({ai_resp.model}) for {len(messages)} messages ({ai_resp.latency_ms:.1f}ms).")
         return (ai_resp.content, meta) if return_metadata else ai_resp.content
 

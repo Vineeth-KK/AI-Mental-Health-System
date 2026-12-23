@@ -151,6 +151,15 @@ def analyze_trends(
                 "recurring_emotions": list(dict.fromkeys(emotions))[:4]
             }
 
+    forecast_res = None
+    try:
+        from services.intelligence import aggregate_daily_checkins
+        from services.forecasting import compute_distress_forecast
+        daily_agg = aggregate_daily_checkins(historical_checkins)
+        forecast_res = compute_distress_forecast(daily_agg, consent_granted=True, min_days=7, horizon=3)
+    except Exception:
+        forecast_res = None
+
     return {
         "status": status,
         "trend": trend,
@@ -159,7 +168,8 @@ def analyze_trends(
         "rolling_averages": metric_averages,
         "summary": insight,
         "data_points_count": count,
-        "conversational_distress": conv_distress
+        "conversational_distress": conv_distress,
+        "forecast": forecast_res,
     }
 
 def fetch_user_checkin_history(user_id: int, limit: int = 30) -> List[Dict[str, Any]]:

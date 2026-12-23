@@ -135,6 +135,20 @@ def api_dataset_export():
     )
 
 
+@eval_bp.route("/api/admin/eval/dataset/<int:entry_id>", methods=["DELETE"])
+@login_required
+@admin_required
+def api_dataset_delete(entry_id):
+    from extensions import db
+    from models.eval import PreferenceDatasetEntry
+    rec = db.session.get(PreferenceDatasetEntry, entry_id)
+    if not rec:
+        return jsonify({"error": "Dataset entry not found."}), 404
+    db.session.delete(rec)
+    db.session.commit()
+    return jsonify({"success": True, "deleted_id": entry_id}), 200
+
+
 @eval_bp.route("/api/admin/eval/providers/run", methods=["POST"])
 @login_required
 @admin_required

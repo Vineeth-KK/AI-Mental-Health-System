@@ -576,6 +576,9 @@ def compute_wellbeing_intelligence(user_id: int, days: int = 30, use_llm: Any = 
         fingerprint=fingerprint, allow_llm=allow_llm,
     )
 
+    from services.forecasting import compute_distress_forecast
+    forecast = compute_distress_forecast(daily, consent_granted=consents["wellbeing_analytics"], min_days=7, horizon=3)
+
     return {
         "consents": consents,
         "daily_series": daily,
@@ -586,6 +589,7 @@ def compute_wellbeing_intelligence(user_id: int, days: int = 30, use_llm: Any = 
         "themes": themes,
         "insights": insights,
         "report_meta": report_meta,
+        "forecast": forecast,
         "plan_progress": plan_ctx["plan"],
         "disclaimer": "Personal Wellbeing Intelligence provides non-diagnostic self-monitoring observations only.",
     }

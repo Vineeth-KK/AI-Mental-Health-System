@@ -98,6 +98,10 @@ def counselor_dashboard():
         r.to_dict() for r in pending_reviews if can_counselor_access_patient(current_user.id, r.user_id)
     ]
 
+    from services.handover import list_counselor_handover_requests
+    is_adm = bool(getattr(current_user, "is_admin", False) or getattr(current_user, "role", "") == "admin")
+    handover_requests = list_counselor_handover_requests(current_user.id, is_admin=is_adm)
+
     return render_template(
         "counselor/dashboard.html",
         alerts=alerts,
@@ -108,6 +112,7 @@ def counselor_dashboard():
         prioritized_alerts=prioritized_alerts,
         assigned_overview=assigned_overview,
         authorized_pending_reviews=authorized_pending_reviews,
+        handover_requests=handover_requests,
     )
 
 
@@ -388,3 +393,67 @@ def api_counselor_hitl_review(summary_id):
     if "error" in res:
         return jsonify({"error": res["error"]}), res.get("code", 400)
     return jsonify(res), 200
+
+
+@counselor_bp.route("/api/handover/draft", methods=["POST"])
+@login_required
+def api_handover_draft():
+    from services.handover import build_handover_summary_draft
+    data = request.get_json() or {}
+    concerns = str(data.get("user_concerns", "")).strip()
+    shares = data.get("selected_shares") or {"checkins": True, "themes": True, "activities": True}
+    draft = build_handover_summary_draft(current_user.id, concerns, shares)
+    return jsonify({"draft": draft}), 200
+
+
+@counselor_bp.route("/api/handover/request", methods=["POST"])
+@login_required
+def api_handover_create():
+    from services.handover import create_handover_request
+    data = request.get_json() or {}
+    try:
+        rec = create_handover_request(current_user.id, data)
+        return jsonify({"success": True, "handover": rec}), 201
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@counselor_bp.route("/api/handover/my-requests", methods=["GET"])
+@login_required
+def api_handover_my_requests():
+    from models.case_note import SupportHandoverRequest
+    rows = SupportHandoverRequest.query.filter_by(user_id=current_user.id).order_by(SupportHandoverRequest.created_at.desc()).all()
+    return jsonify({"requests": [r.to_dict() for r in rows]}), 200
+
+
+@counselor_bp.route("/api/handover/<int:req_id>/cancel", methods=["POST"])
+@login_required
+def api_handover_cancel(req_id):
+    from services.handover import cancel_handover_request
+    try:
+        rec = cancel_handover_request(current_user.id, req_id)
+        return jsonify({"success": True, "handover": rec}), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@counselor_bp.route("/api/counselor/handovers", methods=["GET"])
+@login_required
+@counselor_required
+def api_counselor_handovers():
+    from services.handover import list_counselor_handover_requests
+    is_adm = bool(getattr(current_user, "is_admin", False) or getattr(current_user, "role", "") == "admin")
+    return jsonify({"handovers": list_counselor_handover_requests(current_user.id, is_admin=is_adm)}), 200
+
+
+@counselor_bp.route("/api/counselor/handovers/<int:req_id>/review", methods=["POST"])
+@login_required
+@counselor_required
+def api_counselor_handover_review(req_id):
+    from services.handover import review_handover_request
+    data = request.get_json() or {}
+    try:
+        rec = review_handover_request(current_user.id, req_id, data)
+        return jsonify({"success": True, "handover": rec}), 200
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 404

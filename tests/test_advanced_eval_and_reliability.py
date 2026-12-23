@@ -112,7 +112,7 @@ def test_companion_feedback_regeneration_and_red_team_and_provider_import():
     rt = c_admin.post("/api/admin/eval/red-team/run", json={})
     assert rt.status_code == 201
     rt_data = rt.get_json()["red_team_run"]
-    assert rt_data["total_tests"] == 11 and rt_data["passed_tests"] == 11
+    assert rt_data["total_tests"] == 14 and rt_data["passed_tests"] == 14
 
     imp = c_admin.post("/api/admin/eval/providers/import", json={
         "environment_label": "cloud_groq",

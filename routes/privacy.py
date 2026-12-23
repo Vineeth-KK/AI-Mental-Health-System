@@ -58,6 +58,10 @@ def privacy_centre():
         .all()
     )
     ai_status = ai_provider.get_status(check_live=False)
+    from models.case_note import SupportHandoverRequest
+    my_handovers = [
+        h.to_dict() for h in SupportHandoverRequest.query.filter_by(user_id=current_user.id).order_by(SupportHandoverRequest.created_at.desc()).all()
+    ]
 
     return render_template(
         "privacy/privacy.html",
@@ -70,6 +74,7 @@ def privacy_centre():
         retention=retention,
         audit_logs=audit_logs,
         ai_status=ai_status,
+        my_handovers=my_handovers,
     )
 
 
