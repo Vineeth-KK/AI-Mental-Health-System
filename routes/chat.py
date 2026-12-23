@@ -113,13 +113,6 @@ def chat():
         if not has_consent(current_user.id, "voice_processing"):
             return jsonify({"error": "Voice processing consent is required for voice-transcribed input. Please enable it in Privacy & Data Controls or use text chat."}), 403
 
-    from services.speech import detect_language, SUPPORTED_LANGUAGES
-    if req_lang in SUPPORTED_LANGUAGES:
-        resolved_lang = req_lang
-    else:
-        det = detect_language(user_msg)
-        resolved_lang = det["language"] if det["language"] in SUPPORTED_LANGUAGES else "en"
-
     # 1. Load authenticated, server-side conversation history within short-term token/turn budget
     formatted_messages = []
     try:
@@ -142,6 +135,15 @@ def chat():
 
     # Append the new user message to the conversational context
     formatted_messages.append({"role": "user", "content": user_msg})
+
+    from services.speech import detect_language, SUPPORTED_LANGUAGES
+    det = detect_language(user_msg, context_messages=formatted_messages)
+    if req_lang in SUPPORTED_LANGUAGES:
+        resolved_lang = req_lang
+        prompt_lang = f"{req_lang}_romanised" if (det.get("language") == req_lang and det.get("script_style") == "romanised") else req_lang
+    else:
+        resolved_lang = det["language"] if det["language"] in SUPPORTED_LANGUAGES else "en"
+        prompt_lang = det.get("detected_variant") if resolved_lang in ("ml", "hi") else resolved_lang
 
     # 2. Persist user message to DB with calibrated distress analysis
     distress_signal = analyze_conversational_distress(user_msg)
@@ -191,7 +193,7 @@ def chat():
         user_name=current_user.username,
         messages=formatted_messages,
         current_checkin=checkin_dict,
-        preferred_language=resolved_lang,
+        preferred_language=prompt_lang,
         input_modality=input_modality,
     )
 

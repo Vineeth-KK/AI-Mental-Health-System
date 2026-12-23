@@ -91,7 +91,17 @@
   <!-- Explainable AI Insights -->
   <div class="col-lg-5">
     <div class="care-card p-4 h-100">
-      <h2 class="h5 fw-bold mb-3"><i class="bi bi-lightbulb text-warning me-2"></i>Explainable Weekly Insights</h2>
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h2 class="h5 fw-bold mb-0"><i class="bi bi-lightbulb text-warning me-2"></i>Explainable Weekly Insights</h2>
+        {% if intel.report_meta %}
+          {% if intel.report_meta.unchanged_since_last_report %}
+            <span class="pill-badge py-0 px-2" style="font-size: 0.7rem;">No New Record Changes</span>
+          {% endif %}
+          <span class="pill-badge pill-badge-blue py-0 px-2" style="font-size: 0.7rem;">
+            {{ 'AI-Synthesised' if intel.report_meta.generation_mode == 'llm' else ('Insufficient Data' if intel.report_meta.generation_mode == 'insufficient_data' else 'Deterministic Fallback') }}
+          </span>
+        {% endif %}
+      </div>
       <div class="d-flex flex-column gap-3">
         {% for ins in intel.insights %}
         <div class="care-surface-subtle p-3">
@@ -101,6 +111,22 @@
           </div>
           <p class="small text-muted mt-1 mb-2">{{ ins.summary }}</p>
 
+          {% if ins.explanation.structured_report %}
+          {% set sr = ins.explanation.structured_report %}
+          <div class="small mb-2 d-flex flex-column gap-1" style="font-size: 0.78rem;">
+            {% if sr.recent_changes %}<div><strong>Recent Changes:</strong> {{ sr.recent_changes }}</div>{% endif %}
+            {% if sr.positive_developments %}<div><strong>Positive Developments:</strong> {{ sr.positive_developments }}</div>{% endif %}
+            {% if sr.areas_for_attention %}<div><strong>Areas for Attention:</strong> {{ sr.areas_for_attention }}</div>{% endif %}
+            {% if sr.next_steps %}
+              <div><strong>Personalised Next Steps:</strong>
+                <ul class="mb-1 ps-3">
+                  {% for step in sr.next_steps %}<li>{{ step }}</li>{% endfor %}
+                </ul>
+              </div>
+            {% endif %}
+          </div>
+          {% endif %}
+
           <button class="btn btn-link btn-sm p-0 text-decoration-none fw-medium" style="color: var(--brand-primary);" type="button" data-bs-toggle="collapse" data-bs-target="#why_{{ loop.index }}">
             <i class="bi bi-question-circle me-1"></i>Why This Insight?
           </button>
@@ -108,15 +134,20 @@
             <div class="p-2 rounded-3 small text-muted" style="background: var(--bg-surface); border: 1px solid var(--border-subtle); font-size: 0.76rem;">
               <div><strong>Period:</strong> {{ ins.explanation.observation_period }}</div>
               <div><strong>Observations:</strong> {{ ins.explanation.observation_count }} &bull; <strong>Sources:</strong> {{ ins.explanation.data_sources|join(', ') }}</div>
+              {% if ins.explanation.contributing_indicators %}<div><strong>Indicators:</strong> {{ ins.explanation.contributing_indicators|join(', ') }}</div>{% endif %}
               <div><strong>Method:</strong> {{ ins.explanation.calculation_method }}</div>
+              {% if ins.explanation.relevance_reason %}<div><strong>Relevance:</strong> {{ ins.explanation.relevance_reason }}</div>{% endif %}
               <div><strong>Agents Executed:</strong> {{ ins.explanation.contributing_agents|join(', ') }}</div>
               <div><strong>Limitations:</strong> {{ ins.explanation.limitations }}</div>
             </div>
           </div>
           {% if ins.id %}
-          <div class="mt-2 d-flex gap-2">
-            <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2 py-0 insight-fb-btn" data-id="{{ ins.id }}" data-fb="useful" style="font-size: 0.74rem;">Useful</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0 insight-fb-btn" data-id="{{ ins.id }}" data-fb="not_useful" style="font-size: 0.74rem;">Not Useful</button>
+          <div class="mt-2 d-flex flex-wrap gap-1">
+            <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2 py-0 insight-fb-btn" data-id="{{ ins.id }}" data-fb="helpful" style="font-size: 0.72rem;">Helpful</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0 insight-fb-btn" data-id="{{ ins.id }}" data-fb="not_helpful" style="font-size: 0.72rem;">Not Helpful</button>
+            <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-2 py-0 insight-fb-btn" data-id="{{ ins.id }}" data-fb="already_tried" style="font-size: 0.72rem;">Already Tried</button>
+            <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-0 insight-fb-btn" data-id="{{ ins.id }}" data-fb="incorrect" style="font-size: 0.72rem;">Incorrect</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0 insight-fb-btn" data-id="{{ ins.id }}" data-fb="irrelevant" style="font-size: 0.72rem;">Irrelevant</button>
           </div>
           {% endif %}
         </div>

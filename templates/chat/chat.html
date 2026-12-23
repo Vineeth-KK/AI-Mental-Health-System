@@ -86,6 +86,7 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
           <div class="d-flex flex-wrap align-items-center gap-2">
             <select id="voiceLangSelect" aria-label="Conversation language" class="form-select form-select-sm" style="width: auto;">
+              <option value="auto" selected>Auto-detect (EN / ML / HI)</option>
               <option value="en">English (en-US)</option>
               <option value="ml">Malayalam – Experimental (ml-IN)</option>
               <option value="hi">Hindi – Experimental (hi-IN)</option>
@@ -762,14 +763,22 @@ window.CareAIVoice = {
   stopVoiceSession,
 };
 
+function detectReplyLanguageCode(txt) {
+  if (/[\u0d00-\u0d7f]/.test(txt)) return "ml";
+  if (/[\u0900-\u097f]/.test(txt)) return "hi";
+  return "en";
+}
+
 ttsSpeakBtn?.addEventListener("click", async () => {
   if (!lastReplyText || !window.speechSynthesis) return;
+  const selectedLang = voiceLangSelect ? voiceLangSelect.value : "auto";
+  const ttsLang = selectedLang === "auto" ? detectReplyLanguageCode(lastReplyText) : selectedLang;
   const res = await fetch("/api/voice/tts", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-CSRFToken": getCsrfToken() },
     body: JSON.stringify({
       text: lastReplyText,
-      language: voiceLangSelect.value,
+      language: ttsLang,
       validation_passed: lastReplyValidated,
       speed: parseFloat(ttsSpeedSelect.value || "1.0")
     })
@@ -780,6 +789,13 @@ ttsSpeakBtn?.addEventListener("click", async () => {
   const utt = new SpeechSynthesisUtterance(data.spoken_text);
   utt.lang = data.bcp47;
   utt.rate = data.speed;
+  const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+  const matchedVoice = voices.find(v => (v.lang || "").toLowerCase().startsWith(ttsLang)) || null;
+  if (matchedVoice) {
+    utt.voice = matchedVoice;
+  } else if (ttsLang !== "en") {
+    setVoiceStatus("ready", `Browser has no ${data.bcp47} TTS voice installed; using default voice.`);
+  }
   ttsStopBtn.classList.remove("d-none");
   utt.onend = () => ttsStopBtn.classList.add("d-none");
   window.speechSynthesis.speak(utt);

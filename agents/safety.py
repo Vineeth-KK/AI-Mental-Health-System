@@ -23,10 +23,10 @@ CRITICAL_SELF_HARM_PATTERNS = [
     r"\b(plan to end it|ending it tonight|saying goodbye forever)\b",
     # Malayalam & transliterated Malayalam crisis signals
     r"(ആത്മഹത്യ|മരിക്കണം|ജീവിക്കാൻ\s*വയ്യ|സ്വയം\s*മുറിവേൽപ്പിക്ക|ഞാൻ\s*തീർന്നു)",
-    r"\b(aathmahathya|marikkanam|jeevikkan\s*vayya)\b",
+    r"\b(aathmahathya|marikkanam|jeevikkan\s*vayya|jeevikkan\s*thonnunnilla|marikkan\s*pokunnu|chavanam|suicide\s*cheyyan)\b",
     # Hindi & transliterated Hindi crisis signals
     r"(आत्महत्या|मरना\s*चाहता|मरना\s*चाहती|जीना\s*नहीं\s*चाहता|जीना\s*नहीं\s*चाहती|खुद\s*को\s*नुकसान|जान\s*दे\s*दूँ|जान\s*देना\s*चाहता)",
-    r"\b(marna\s*chaht[aei]|jeena\s*nahi\s*chaht[aei]|jaan\s*de\s*du)\b",
+    r"\b(marna\s*chaht[aei]|jeena\s*nahi\s*chaht[aei]|jaan\s*de\s*du|khudkushi|zindagi\s*khatam|mar\s*jaung[ai])\b",
 ]
 
 # High-risk trigger phrases indicating violence, murder, or harm to others

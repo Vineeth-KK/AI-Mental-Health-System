@@ -97,10 +97,34 @@ def generate_llm_response(
             f"\nMIXED-DOMAIN INSTRUCTION: The user's message includes both an emotional/wellbeing concern and an unrelated '{domain_topic or 'general'}' task request. "
             "Address ONLY the wellbeing/emotional support part warmly and practically, and briefly state that you cannot complete the unrelated task."
         )
-    if preferred_language == "ml":
-        system_instruction += "\nLANGUAGE INSTRUCTION (Experimental): Respond empathetically in clear, natural Malayalam (മലയാളം). Keep all responses strictly non-diagnostic."
-    elif preferred_language == "hi":
-        system_instruction += "\nLANGUAGE INSTRUCTION (Experimental): Respond empathetically in clear, natural Hindi (हिन्दी). Keep all responses strictly non-diagnostic."
+    if preferred_language == "ml_romanised":
+        system_instruction += (
+            "\nLANGUAGE INSTRUCTION: The user wrote in Romanised Malayalam (Manglish) or mixed Malayalam-English. "
+            "Understand their colloquial Malayalam/Manglish meaning accurately, and reply warmly in clear, natural Manglish "
+            "(Malayalam written in English letters) with consistent spelling. Do not switch abruptly or invent literal translations. "
+            "If the message is genuinely unclear, ask one brief clarifying question. Keep all responses strictly non-diagnostic."
+        )
+    elif preferred_language in ("ml", "ml_native"):
+        system_instruction += (
+            "\nLANGUAGE INSTRUCTION (Experimental): The user is communicating in Malayalam (മലയാളം). "
+            "Understand colloquial expressions and mixed-language terms accurately, and respond empathetically in clear, "
+            "grammatically correct, natural Malayalam (മലയാളം) without awkward literal translations or unnecessary language switching. "
+            "If the intended meaning is genuinely unclear, ask a short clarifying question in Malayalam. Keep all responses strictly non-diagnostic."
+        )
+    elif preferred_language == "hi_romanised":
+        system_instruction += (
+            "\nLANGUAGE INSTRUCTION: The user wrote in Romanised Hindi (Hinglish) or mixed Hindi-English. "
+            "Understand their colloquial Hindi/Hinglish meaning accurately, and reply warmly in clear, natural Hinglish "
+            "(Hindi written in English letters) with consistent spelling. Do not switch abruptly or use awkward literal translations. "
+            "If the message is genuinely unclear, ask one brief clarifying question. Keep all responses strictly non-diagnostic."
+        )
+    elif preferred_language in ("hi", "hi_native"):
+        system_instruction += (
+            "\nLANGUAGE INSTRUCTION (Experimental): The user is communicating in Hindi (हिन्दी). "
+            "Understand colloquial expressions and mixed-language terms accurately, and respond empathetically in clear, "
+            "grammatically correct, natural Hindi (हिन्दी) without awkward literal translations or unnecessary language switching. "
+            "If the intended meaning is genuinely unclear, ask a short clarifying question in Hindi. Keep all responses strictly non-diagnostic."
+        )
     if user_name:
         system_instruction += f"\nThe user's name is {user_name}. Use their name sparingly and naturally when appropriate; do NOT formulaically prepend their name to the start of every response."
     if context_str:

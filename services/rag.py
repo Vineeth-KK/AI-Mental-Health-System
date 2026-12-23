@@ -332,6 +332,13 @@ class RAGService:
         except Exception:
             pass
 
+        # Bridge Malayalam, Hindi, Manglish, and Hinglish wellbeing queries to English KB concepts
+        try:
+            from services.speech import translate_wellbeing_query_for_rag
+            query_text = translate_wellbeing_query_for_rag(query_text)
+        except Exception:
+            pass
+
         if not self._initialized:
             self._init_collection()
         effective_min = self.DEFAULT_MIN_SEMANTIC_REL if min_relevance is None else float(min_relevance)
